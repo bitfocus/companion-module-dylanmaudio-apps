@@ -49,6 +49,13 @@ LOGOS = {
     "ptt": "apps/pilot-tone-trigger/packaging/assets/dLive PTT.iconset/icon_128x128@2x.png",
     "tct": "apps/time-code-tool/packaging/assets/Time Code Tool.iconset/icon_128x128@2x.png",
     "cxc": "apps/console-control/packaging/assets/icon-1024-master.png",
+    # Show Recorder, added 28 Nov 2026 (#801). It was in images.ts but not
+    # here, so the logo had been pasted in by hand from a source carrying the
+    # macOS icon template's margin and drop shadow: 122x122 visible inside its
+    # 144, sitting 2 px low, where every other logo fills all 144. The next
+    # run of this script would have dropped it and narrowed the type, which
+    # `APP_LOGOS[app]` in looks.ts no longer compiles against.
+    "sr": "apps/show-recorder/packaging/assets/icon-1024-master.png",
 }
 
 
@@ -235,7 +242,10 @@ def main():
         "// Logos from each app's icon set; menu-bar icons redrawn from the apps' own geometry at 8x.",
         "",
         "/** Each app's logo, 144 px PNG, base64. */",
-        "export const APP_LOGOS: Record<'bridge' | 'tlt' | 'ptt' | 'tct' | 'cxc', string> = {",
+        # The type comes from LOGOS, never a hand-written list: the two drifted
+        # apart once already (#801) and a narrowed type is a build error, not a
+        # visible one.
+        f"export const APP_LOGOS: Record<{' | '.join(repr(a) for a in logos)}, string> = {{",
     ]
     lines += [f"\t{app}: '{b64(png)}'," for app, png in logos.items()]
     lines += ["}", "", "/** Each menu-bar app's icon in every state it shows, PNG, base64. */", "export const MENUBAR_ICONS = {"]
