@@ -519,11 +519,38 @@ What this settles, and what it does not:
    whole state" row is the 5 Sep observation, and this is not yet reconciled
    with it.
 
+5. **The desk's own HPF values are not the ones we send, and that is
+   fine.** Step A.5 carries one on/off pair, at `t=243.404` and
+   `t=244.3427`, each seen on both client sockets:
+
+   |                                     | `0x31` value the desk broadcast |
+   | ----------------------------------- | ------------------------------- |
+   | HPF switched **in** at the surface  | **127** (`0x7F`)                |
+   | HPF switched **out** at the surface | **63** (`0x3F`)                 |
+
+   Our TX fixtures send neither: `hpf_on.input1.on` is
+   `b0 63 00 b0 62 31 b0 06 40` and `.off` is the same with `06 00`, i.e.
+   `0x40` and `0x00` (both graded `two-impl`). **No decoder change is
+   needed** — `applyParam` in `src/state/model.ts` normalises this one
+   param with a `value >= 0x40` threshold, so the desk's 127 and 63 and our
+   own `0x40` and `0x00` all land as 1 and 0.
+
+   **Open, and the reason this is written down:** whether the desk _accepts_
+   a client's `0x00` as "HPF out", or ignores it the way it ignores a mute
+   at velocity 0. The capture is the desk talking, not listening, so it
+   cannot answer this. `hpf` with Set = off sends `0x00` today
+   (`encode.ts`, `case 'hpf_on'`), so if the desk wants `0x3F` or any value
+   below `0x40` that is _not_ zero, our HPF-off has never worked and nothing
+   would have said so. Queued as a gated write on the spare-rack checks of
+   30 Nov 2026. Nothing in the module changes until that answers.
+
 Grade: one desk, one firmware, one session, counts read from the capture
 rather than from a summary. Strong for the positives, where something
 arrived and was decoded into a known param. Weaker for the preamp negative,
 which is an absence in one 15 s window — worth a second listen before
-anything is built on it being permanent.
+anything is built on it being permanent. Point 5's two values are a single
+on/off pair on a single input — enough to say what the desk sent, not enough
+to call 127 and 63 the only values it ever sends.
 
 ## 5. Decoder rules
 
