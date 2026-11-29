@@ -466,6 +466,26 @@ describe('BridgeLink', () => {
 			expect(seen.find(([lvl]) => lvl === 'warn')?.[1]).toBe("fade didn't finish: console_down")
 		})
 
+		it('an ack for a cmd that was already settled says nothing to the operator', async () => {
+			// 29 Nov, on the tour's dLive: a reaped lane made postCmd re-hello and
+			// resend, the retry landed on the desk, and the dead attempt's nack
+			// arrived after it. Only a cmd answered `pending` is settled by an ack,
+			// so this one is about work that already finished — and it could name
+			// no op ("command") because there was none to name. Warned, it told the
+			// operator a press had failed while that press was on the desk.
+			const seen = leveled(link)
+			link.start()
+			await waitFor(() => link.isOk && bridge.streamOpen, 'ok + stream')
+			bridge.pushEvent('ack', {
+				cid: 'never-sent-by-us',
+				ok: false,
+				error: { code: 'unknown_lane', message: 'hello first — lane_id missing/expired' },
+			})
+			await waitFor(() => seen.some(([, m]) => m.includes('unknown_lane')), 'the line')
+			expect(seen.find(([, m]) => m.includes('unknown_lane'))?.[0]).toBe('debug')
+			expect(seen.some(([lvl]) => lvl === 'warn')).toBe(false)
+		})
+
 		it('a query whose Gets go unanswered warns, so a stale variable has a reason', async () => {
 			// cmd.query.timeout: 2 s with no desk answering. The variables simply
 			// stay as they were, which is honest but unexplained without this.

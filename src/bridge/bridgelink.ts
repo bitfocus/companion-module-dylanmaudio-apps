@@ -1035,6 +1035,17 @@ export class BridgeLink extends EventEmitter<LinkEvents> implements LinkApi {
 			}
 			case 'ack': {
 				const cid = typeof payload.cid === 'string' || typeof payload.cid === 'number' ? String(payload.cid) : ''
+				// Only a cmd the POST answered `pending` has its answer in an ack,
+				// and only those are remembered. An ack for anything else is about
+				// work that was already settled synchronously -- in practice the
+				// attempt `postCmd` retried after a reaped lane, whose nack arrives
+				// once the retry has already landed. Warning about it told the
+				// operator a press failed while the press was on the desk, and
+				// named no op because there was none to name (29 Nov, on the
+				// tour's dLive: two `command didn't finish: unknown_lane` with both
+				// presses read back). `postCmd` returns early with no lane, so a
+				// missing lane_id is never this module's cmd in the first place.
+				const pending = this.pendingOps.has(cid)
 				const op = this.pendingOps.get(cid) ?? 'command'
 				this.pendingOps.delete(cid)
 				if (payload.ok === false) {
@@ -1048,6 +1059,7 @@ export class BridgeLink extends EventEmitter<LinkEvents> implements LinkApi {
 					// is work that didn't happen, and this ack is the only place it is
 					// ever said: the POST itself answered 200 pending.
 					if (code === 'fade_stopped') this.emit('log', 'info', `${op} stopped${why}`)
+					else if (!pending) this.emit('log', 'debug', `ack for a settled cmd: ${code}${why}`)
 					else this.emit('log', 'warn', `${op} didn't finish: ${code}${why}`)
 				}
 				return
