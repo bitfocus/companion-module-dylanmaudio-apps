@@ -200,6 +200,34 @@ def main() -> None:
 
     OUT_IMG.write_text("\n".join(img))
     OUT_MAP.write_text("\n".join(mp))
+
+    # A section the module never reads is dead artwork, and the orphan check
+    # above cannot see it: that one only compares the PNGs against the map.
+    # 20 entries sat vendored and unread before anyone noticed, so say so.
+    SECTIONS = {
+        "controls": "GLYPH_FOR_CONTROL",
+        "choices": "GLYPH_FOR_CHOICE",
+        "display_only": "GLYPH_DISPLAY_ONLY",
+        "badges": "GLYPH_BADGE",
+        "native": "GLYPH_NATIVE",
+        "words": "GLYPH_WORD",
+    }
+    src = MODULE / "src"
+    readers = {}
+    for name in SECTIONS.values():
+        hits = [
+            f
+            for f in src.rglob("*.ts")
+            if f.name not in {"glyph-map.ts", "glyph-images.ts"}
+            and not f.name.endswith(".test.ts")
+            and name in f.read_text()
+        ]
+        readers[name] = hits
+    unread = [sec for sec, name in SECTIONS.items() if not readers[name]]
+    if unread:
+        print("NOT READ by the module (dead artwork until something wires it):")
+        for sec in unread:
+            print(f"  {sec}: {len(m[sec])} entries, {SECTIONS[sec]}")
     raw = sum(len(p) for p in pngs.values())
     print(
         f"wrote {OUT_IMG.relative_to(MODULE)}: {OUT_IMG.stat().st_size // 1024} KB "

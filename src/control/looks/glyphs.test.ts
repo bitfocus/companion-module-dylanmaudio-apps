@@ -16,7 +16,7 @@ import { load } from '../../../test/ctlmock.js'
 import { buildControlPresets } from '../definitions.js'
 import type { Catalogue } from '../types.js'
 import { GLYPH_PNG } from './glyph-images.js'
-import { GLYPH_FOR_CONTROL } from './glyph-map.js'
+import { GLYPH_BADGE, GLYPH_DISPLAY_ONLY, GLYPH_FOR_CONTROL, GLYPH_NATIVE } from './glyph-map.js'
 import { GLYPH, glyphImage, KEY_LOOKS, type Mark } from './labels.js'
 
 interface Verified {
@@ -174,6 +174,35 @@ describe('a marked key', () => {
 		expect((name.x as number) + (name.width as number)).toBeLessThanOrEqual(badge.x as number)
 		// and above the value
 		expect((badge.y as number) + (badge.height as number)).toBeLessThanOrEqual(value.y as number)
+	})
+
+	it('the map entries nothing reads yet are exactly these, and no more', () => {
+		// `controls` and `choices` are wired; `words` needs nothing, because
+		// labels.ts already sets those faces as text (AUTO/LATCH, LTC/MTC, the
+		// rates, GO). These three are not wiring jobs and each wants a decision:
+		//
+		//  display_only — the drafts draw a key with no action behind it. The
+		//    nearest thing the module has is the menu-bar key, which has an
+		//    action and already mirrors the app's own icon state by state, so
+		//    this is a new key rather than a glyph on an old one.
+		//  badges — tct.timecode could sit on the timecode readouts, but
+		//    sr.disk_left is a string state with no control, so no preset shows
+		//    it at all.
+		//  native — src/presets.ts builds `type: 'simple'` presets, which have a
+		//    style and no elements, so they cannot carry an image until they are
+		//    layered, feedbacks and all.
+		//
+		// Pinned so new artwork cannot arrive unread: adding an entry fails here
+		// until someone decides where it goes, and wiring one up means striking
+		// it off deliberately.
+		expect(Object.keys(GLYPH_DISPLAY_ONLY).sort()).toEqual(['ptt.state', 'tlt.talk'])
+		expect(Object.keys(GLYPH_BADGE).sort()).toEqual(['sr.disk_left', 'tct.timecode'])
+		expect(
+			Object.entries(GLYPH_NATIVE)
+				.filter(([, glyph]) => glyph)
+				.map(([id]) => id)
+				.sort(),
+		).toEqual(['console_action_<n>', 'down_<type>', 'scene_current', 'up_<type>'])
 	})
 
 	it('resolves a choice by its value, the way the looks table is keyed', () => {
