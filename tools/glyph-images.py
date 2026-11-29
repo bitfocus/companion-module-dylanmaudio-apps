@@ -34,14 +34,16 @@ The PNGs are copied BYTE FOR BYTE: they are already 96 px square, and
 generated file on every run and hide the real changes (learned the hard
 way on the app logos, 126dcc3).
 
-The output is not prettier-clean -- this writes one entry per line and
-prettier wraps the long ones. Run it afterwards, or lint fails:
-
-    npx prettier --write src/control/looks/glyph-images.ts src/control/looks/glyph-map.ts
+This writes one entry per line and prettier wraps the long ones, so it runs
+the repo's own prettier over both files before it finishes. Leaving that to
+the caller meant a regeneration that changed nothing still failed lint,
+which is a trap for whoever runs it next rather than a decision anyone
+wants to make.
 """
 import base64
 import json
 import struct
+import subprocess
 import sys
 import zlib
 from pathlib import Path
@@ -200,6 +202,14 @@ def main() -> None:
 
     OUT_IMG.write_text("\n".join(img))
     OUT_MAP.write_text("\n".join(mp))
+
+    # Written one entry per line; prettier wraps them. Run it here so the tool
+    # is idempotent -- a regeneration that changes nothing leaves a clean tree.
+    prettier = MODULE / "node_modules" / ".bin" / "prettier"
+    if prettier.is_file():
+        subprocess.run([str(prettier), "--write", str(OUT_IMG), str(OUT_MAP)], check=True, capture_output=True)
+    else:
+        print("prettier not installed here; run it over the two files or lint will fail")
 
     # A section the module never reads is dead artwork, and the orphan check
     # above cannot see it: that one only compares the PNGs against the map.
