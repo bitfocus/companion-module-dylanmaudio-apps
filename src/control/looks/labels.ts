@@ -258,6 +258,8 @@ const looks: [string, KeyLook][] = [
 	['cxc.toggle-chase', { text: 'CHASE', glyph: GLYPH.loop, lit: [{ key: 'cxc.chase', bg: KEY.on }] }],
 	['cxc.toggle-lane-chase', { text: 'LANE\nCHASE' }],
 	['cxc.toggle-show-mode', { text: 'SHOW\nMODE', lit: [{ key: 'cxc.mode', value: 'show', bg: KEY.attention }] }],
+	['cxc.insert-cue-scene', { text: 'CUE\nSCENE' }],
+	['cxc.insert-cue-action', { text: 'CUE\nACTION' }],
 	['cxc.insert-cue-unity', { text: 'CUE\nUNITY' }],
 	['cxc.insert-cue-mute', { text: 'CUE\nMUTE' }],
 	['cxc.insert-cue-neg-inf', { text: 'CUE\n-inf' }],

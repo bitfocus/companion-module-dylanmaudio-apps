@@ -424,6 +424,9 @@ function controlKey(
  * app's value) or one of its nudges (the step), sized for `sizeFor`. A red bar
  * across the top when the control is show-critical.
  */
+/** A readout's badge: small, beside its name, never over its value. */
+const BADGE = 16
+
 function stackedKey(
 	name: string,
 	caption: string,
@@ -432,14 +435,36 @@ function stackedKey(
 	bg: number,
 	critical: boolean,
 	steps: L.Json[],
+	badge?: GlyphName,
 ): L.Preset {
 	const top = critical ? { ...L.CAPTION, y: 10, h: 26 } : L.CAPTION
+	// A caption is centred in its box, so a badge sharing that box would be
+	// overlapped by a long one. The name gives up the width instead.
+	//
+	// On the RIGHT, not the left: appframe.ts puts the optional app badge at
+	// the top-left (`appBadge`, {x: 3, y: 3}), so a mark there would sit under
+	// it on a mixed-app page. Keeping the name's x alone also leaves the
+	// framing code's one job -- moving text in off the frame -- untouched.
+	const nameBox = badge ? { ...top, w: 100 - BADGE - 4 } : top
 	return L.layered(
 		name,
 		[
 			L.box('bg', bg),
 			...(critical ? [L.box('critical', KEY.critical, { ...L.FULL, h: 8 })] : []),
-			L.text('caption', caption, top, { fontsize: L.fitSize(caption, top.h), color: PALETTE.textSecondary }),
+			...(badge
+				? [
+						L.image('badge', GLYPH_PNG[badge], {
+							x: 100 - BADGE - 3,
+							y: top.y + (top.h - BADGE) / 2,
+							w: BADGE,
+							h: BADGE,
+						}),
+					]
+				: []),
+			L.text('caption', caption, nameBox, {
+				fontsize: L.fitSize(caption, nameBox.h),
+				color: PALETTE.textSecondary,
+			}),
 			L.text('value', value, L.VALUE, {
 				font: 'companion-mono',
 				fontsize: L.fitSize(sizeFor, L.VALUE.h, 0.6),
@@ -553,11 +578,44 @@ export function buildControlPresets(
 					const shown = L.expr(`isNumber(${v}) ? concat(${v}, '${suffix}') : '--'`)
 					add(
 						`${pid}__show`,
-						stackedKey(`${c.label} (shows the value)`, caption, shown, `-00.0${suffix}`, KEY.tile, false, [
-							{ down: [], up: [] },
-						]),
+						stackedKey(
+							`${c.label} (shows the value)`,
+							caption,
+							shown,
+							`-00.0${suffix}`,
+							KEY.tile,
+							false,
+							[{ down: [], up: [] }],
+							// A number that can be read has its mark here rather than on a
+							// key of its own: the thresholds already have this tile and the
+							// two nudges, and a fourth key would say nothing new.
+							glyphImage(c.id),
+						),
 					)
 				}
+				// A number with nothing to read and nothing to nudge from gets no key
+				// at all otherwise — Console Control's Insert Value is pressed to
+				// write one figure into the cue. Only where the drafts draw it: five
+				// other stateless numbers are not keys anyone asked for, and a
+				// preset must carry the figure explicitly, because Companion never
+				// fills an option's default (#789). Born at the minimum, which is
+				// plainly a placeholder for the operator to retype — the point of
+				// the key is a fixed value per key.
+				// (nudgeable() needs a state too, so there is nothing to exclude here)
+				if (!c.state && glyphImage(c.id))
+					add(
+						pid,
+						controlKey(
+							c.label,
+							short,
+							tint,
+							isCritical(c),
+							lights(look),
+							L.press(aid, { mode: 'set', value: c.min ?? 0, steps: 1 }),
+							look?.glyph,
+							glyphImage(c.id),
+						),
+					)
 				if (nudgeable(c)) {
 					for (const [dir, steps] of [
 						['down', -1],

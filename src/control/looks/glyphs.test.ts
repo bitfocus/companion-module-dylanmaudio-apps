@@ -125,14 +125,55 @@ describe('a marked key', () => {
 			for (const c of catOf(app).controls ?? []) {
 				const want = GLYPH_FOR_CONTROL[c.id]
 				if (!want) continue
-				const preset = built[`p_${c.id.replace(/\./g, '__')}`]
-				if (!preset) continue // a kind that draws no key of its own
-				expect(el(preset, 'mark')?.base64Image, c.id).toBe(GLYPH_PNG[want])
+				const pid = `p_${c.id.replace(/\./g, '__')}`
+				// A number that can be read wears its glyph as a badge on its
+				// readout tile instead of on a key of its own.
+				const key = built[pid]
+				const tile = built[`${pid}__show`]
+				if (!key && !tile) continue // a kind that draws nothing of its own
+				const worn = key ? el(key, 'mark')?.base64Image : el(tile, 'badge')?.base64Image
+				expect(worn, c.id).toBe(GLYPH_PNG[want])
 				checked++
 			}
 		}
 		// A resolver that silently returned nothing would pass every line above.
-		expect(checked).toBeGreaterThan(40)
+		expect(checked).toBeGreaterThan(60)
+	})
+
+	it('a number with nothing to read still gets its key, born at the minimum', () => {
+		// Insert Value writes one figure into the cue; without this it had no
+		// ready-made key at all. The figure is explicit because Companion never
+		// fills an option default.
+		const p = presets('cxc')['p_cxc__insert-cue-scene']
+		expect(p, 'Insert cue scene has no key').toBeTruthy()
+		expect(el(p, 'mark')?.base64Image).toBe(GLYPH_PNG.scene)
+		const down = (p.steps as Json[])[0].down as Json[]
+		expect(down[0].options).toMatchObject({ mode: 'set', value: 1 })
+	})
+
+	it('and only where the drafts drew one', () => {
+		// Five other stateless numbers are not keys anyone asked for.
+		expect(presets('cxc')['p_cxc__go-to']).toBeUndefined()
+		expect(presets('cxc')['p_cxc__go-to-marker']).toBeUndefined()
+	})
+
+	it('a readable number is badged on its readout, not given a fourth key', () => {
+		const tile = presets('tlt').p_tlt__threshold__show
+		expect(el(tile, 'badge')?.base64Image).toBe(GLYPH_PNG.threshold)
+		// the tile already has the value, and the nudges have their own keys
+		expect(presets('tlt').p_tlt__threshold).toBeUndefined()
+		expect(presets('tlt').p_tlt__threshold__up).toBeTruthy()
+	})
+
+	it('a badge clears the name and the value it sits beside', () => {
+		const tile = presets('ptt').p_ptt__threshold__show
+		const badge = el(tile, 'badge') as Json
+		const name = el(tile, 'caption') as Json
+		const value = el(tile, 'value') as Json
+		// beside the name, not over it — and on the right, clear of the app badge
+		expect((name.x as number) + (name.width as number)).toBeLessThanOrEqual(badge.x as number)
+		// and above the value
+		expect((badge.y as number) + (badge.height as number)).toBeLessThanOrEqual(value.y as number)
 	})
 
 	it('resolves a choice by its value, the way the looks table is keyed', () => {
