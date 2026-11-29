@@ -15,7 +15,9 @@ import { describe, expect, it } from 'vitest'
 import { load } from '../../../test/ctlmock.js'
 import { buildControlPresets } from '../definitions.js'
 import type { Catalogue } from '../types.js'
-import { GLYPH, KEY_LOOKS, type Mark } from './labels.js'
+import { GLYPH_PNG } from './glyph-images.js'
+import { GLYPH_BADGE, GLYPH_DISPLAY_ONLY, GLYPH_FOR_CONTROL, GLYPH_NATIVE } from './glyph-map.js'
+import { GLYPH, glyphImage, KEY_LOOKS, type Mark } from './labels.js'
 
 interface Verified {
 	companion: string
@@ -70,7 +72,8 @@ describe('a marked key', () => {
 
 	it('carries the mark above its word, both as their own elements', () => {
 		const p = presets('sr').p_sr__record
-		expect(el(p, 'mark')?.text).toBe(GLYPH.record.char)
+		// REC is in the drawn set, so its mark is the image, not the character.
+		expect(el(p, 'mark')?.base64Image).toBe(GLYPH_PNG.record)
 		expect(el(p, 'label')?.text).toBe('REC')
 		// the word sits below the mark, and inside the key
 		expect((el(p, 'mark') as Json).y).toBeLessThan((el(p, 'label') as Json).y)
@@ -83,18 +86,130 @@ describe('a marked key', () => {
 		expect((el(p, 'mark') as Json).y).toBeGreaterThanOrEqual((el(p, 'critical') as Json).height)
 	})
 
-	it('is drawn bigger than a word would be', () => {
+	it('is given more of the key than its word', () => {
 		const mark = el(presets('sr').p_sr__play_stop, 'mark') as Json
 		const word = el(presets('sr').p_sr__play_stop, 'label') as Json
-		// fontsize is percent of the element's own box, so compare shares of the key
-		const share = (e: Json): number => ((e.fontsize as number) * (e.height as number)) / 100
-		expect(share(mark)).toBeGreaterThan(share(word) * 1.5)
+		// A drawn mark has no fontsize to compare, so the claim is about the
+		// boxes: the picture leads and the word captions it.
+		expect(mark.height as number).toBeGreaterThan(word.height as number)
 	})
 
 	it('changes nothing for a control with no mark', () => {
-		const p = presets('sr').p_sr__show
+		// Not `sr.show`: the drawn set marks that one. Every app's window
+		// toggle is a noun with no mark in either vocabulary.
+		const p = presets('sr').p_sr__window
 		expect(el(p, 'mark')).toBeUndefined()
 		expect(el(p, 'label')?.height).toBe(100)
+	})
+
+	it('a drawn mark carries no colour of its own', () => {
+		// The design rule, enforced where it is drawn rather than only in the
+		// artwork: the ring and the panel say what the state is. A glyph with
+		// a colour on it would fight them in exactly one state.
+		for (const app of ['bridge', 'tlt', 'ptt', 'tct', 'cxc', 'sr']) {
+			for (const [pid, preset] of Object.entries(presets(app))) {
+				const mark = el(preset, 'mark')
+				if (mark?.type !== 'image') continue
+				expect(mark.color, `${pid} tints its glyph`).toBeUndefined()
+			}
+		}
+	})
+
+	it('every control the map names wears that glyph, and no other', () => {
+		// The pairing labels.test.ts holds for words, held here for pictures:
+		// a map entry that never reaches a key is dead artwork, and a key
+		// drawn from the wrong entry is worse.
+		let checked = 0
+		for (const app of ['bridge', 'tlt', 'ptt', 'tct', 'cxc', 'sr']) {
+			const built = presets(app)
+			for (const c of catOf(app).controls ?? []) {
+				const want = GLYPH_FOR_CONTROL[c.id]
+				if (!want) continue
+				const pid = `p_${c.id.replace(/\./g, '__')}`
+				// A number that can be read wears its glyph as a badge on its
+				// readout tile instead of on a key of its own.
+				const key = built[pid]
+				const tile = built[`${pid}__show`]
+				if (!key && !tile) continue // a kind that draws nothing of its own
+				const worn = key ? el(key, 'mark')?.base64Image : el(tile, 'badge')?.base64Image
+				expect(worn, c.id).toBe(GLYPH_PNG[want])
+				checked++
+			}
+		}
+		// A resolver that silently returned nothing would pass every line above.
+		expect(checked).toBeGreaterThan(60)
+	})
+
+	it('a number with nothing to read still gets its key, born at the minimum', () => {
+		// Insert Value writes one figure into the cue; without this it had no
+		// ready-made key at all. The figure is explicit because Companion never
+		// fills an option default.
+		const p = presets('cxc')['p_cxc__insert-cue-scene']
+		expect(p, 'Insert cue scene has no key').toBeTruthy()
+		expect(el(p, 'mark')?.base64Image).toBe(GLYPH_PNG.scene)
+		const down = (p.steps as Json[])[0].down as Json[]
+		expect(down[0].options).toMatchObject({ mode: 'set', value: 1 })
+	})
+
+	it('and only where the drafts drew one', () => {
+		// Five other stateless numbers are not keys anyone asked for.
+		expect(presets('cxc')['p_cxc__go-to']).toBeUndefined()
+		expect(presets('cxc')['p_cxc__go-to-marker']).toBeUndefined()
+	})
+
+	it('a readable number is badged on its readout, not given a fourth key', () => {
+		const tile = presets('tlt').p_tlt__threshold__show
+		expect(el(tile, 'badge')?.base64Image).toBe(GLYPH_PNG.threshold)
+		// the tile already has the value, and the nudges have their own keys
+		expect(presets('tlt').p_tlt__threshold).toBeUndefined()
+		expect(presets('tlt').p_tlt__threshold__up).toBeTruthy()
+	})
+
+	it('a badge clears the name and the value it sits beside', () => {
+		const tile = presets('ptt').p_ptt__threshold__show
+		const badge = el(tile, 'badge') as Json
+		const name = el(tile, 'caption') as Json
+		const value = el(tile, 'value') as Json
+		// beside the name, not over it — and on the right, clear of the app badge
+		expect((name.x as number) + (name.width as number)).toBeLessThanOrEqual(badge.x as number)
+		// and above the value
+		expect((badge.y as number) + (badge.height as number)).toBeLessThanOrEqual(value.y as number)
+	})
+
+	it('the map entries nothing reads yet are exactly these, and no more', () => {
+		// `controls` and `choices` are wired; `words` needs nothing, because
+		// labels.ts already sets those faces as text (AUTO/LATCH, LTC/MTC, the
+		// rates, GO). These three are not wiring jobs and each wants a decision:
+		//
+		//  display_only — the drafts draw a key with no action behind it. The
+		//    nearest thing the module has is the menu-bar key, which has an
+		//    action and already mirrors the app's own icon state by state, so
+		//    this is a new key rather than a glyph on an old one.
+		//  badges — tct.timecode could sit on the timecode readouts, but
+		//    sr.disk_left is a string state with no control, so no preset shows
+		//    it at all.
+		//  native — src/presets.ts builds `type: 'simple'` presets, which have a
+		//    style and no elements, so they cannot carry an image until they are
+		//    layered, feedbacks and all.
+		//
+		// Pinned so new artwork cannot arrive unread: adding an entry fails here
+		// until someone decides where it goes, and wiring one up means striking
+		// it off deliberately.
+		expect(Object.keys(GLYPH_DISPLAY_ONLY).sort()).toEqual(['ptt.state', 'tlt.talk'])
+		expect(Object.keys(GLYPH_BADGE).sort()).toEqual(['sr.disk_left', 'tct.timecode'])
+		expect(
+			Object.entries(GLYPH_NATIVE)
+				.filter(([, glyph]) => glyph)
+				.map(([id]) => id)
+				.sort(),
+		).toEqual(['console_action_<n>', 'down_<type>', 'scene_current', 'up_<type>'])
+	})
+
+	it('resolves a choice by its value, the way the looks table is keyed', () => {
+		expect(glyphImage('tct.mode=read')).toBe('read')
+		expect(glyphImage('tct.mode=generate')).toBe('generate')
+		expect(glyphImage('tct.mode')).toBeUndefined()
+		expect(glyphImage('tct.mode=nonesuch')).toBeUndefined()
 	})
 
 	it('only marks controls the table knows, and every mark is from the vocabulary', () => {

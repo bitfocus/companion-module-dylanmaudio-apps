@@ -35,7 +35,15 @@ export const box = (id: string, color: number, b: Bounds = FULL, more: Json = {}
 	color,
 	...more,
 })
-export const image = (id: string, base64: string, b: Bounds): Json => ({
+/**
+ * A picture on a key. `more` carries anything the element takes — in practice
+ * `opacity`, which a feedback sets to dim a glyph whose control is
+ * unavailable: glyphs are white in every state, so the only thing left to say
+ * "you cannot press this" with is how brightly it is drawn. Every graphics
+ * element accepts `opacity`, and it takes an expression like any other value
+ * (`ButtonGraphicsElementBase`, @companion-module/base).
+ */
+export const image = (id: string, base64: string, b: Bounds, more: Json = {}): Json => ({
 	type: 'image',
 	id,
 	...at(b),
@@ -43,6 +51,7 @@ export const image = (id: string, base64: string, b: Bounds): Json => ({
 	fillMode: 'fit',
 	halign: 'center',
 	valign: 'center',
+	...more,
 })
 export function text(id: string, value: string | { value: string; isExpression: true }, b: Bounds, o: Json = {}): Json {
 	return {
