@@ -3,11 +3,14 @@
 Renders the dylanmaudio apps' logos and menu-bar icons into
 src/control/looks/images.ts (base64 PNG), for the module's layered presets.
 
-    /usr/bin/python3 tools/app-images.py [path/to/dLive Utility Apps]
+    /usr/bin/python3 tools/app-images.py [path/to/dylanmaudio-marketing]
 
 Needs macOS's own Python, which carries AppKit (PyObjC), and `sips`.
 
-Logos come from each app's icon set, scaled down with sips. The menu-bar
+Logos come from the marketing repo's Companion icon export (icons/companion,
+126dcc3 on, byte-stable at 144 px): already the right size, so they are
+copied byte for byte and sips is only a fallback for an odd-sized source.
+The apps' own icon sets are no longer read here. The menu-bar
 icons are redrawn here from the apps' own geometry and colours, at 8x, so
 they stay sharp on a Stream Deck key. The drawing code is a port of these
 functions, and must follow them when they change:
@@ -18,10 +21,16 @@ functions, and must follow them when they change:
     apps/time-code-tool/webview_app.py      _make_bar_icon, ICON_COLOURS
 
 Console Control is a window app with no menu-bar icon, so it has a logo only.
+
+The output is not prettier-clean -- this writes one entry per line and
+prettier wraps the long ones. Run it afterwards, or lint fails:
+
+    npx prettier --write src/control/looks/images.ts
 """
 import base64
 import math
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -40,15 +49,31 @@ from Foundation import NSAffineTransform, NSMakeRect
 SCALE = 8
 LOGO_PX = 144
 MODULE = Path(__file__).resolve().parent.parent
-MONOREPO = Path(sys.argv[1]) if len(sys.argv) > 1 else MODULE.parent / "dLive Utility Apps"
+MARKETING = Path(sys.argv[1]) if len(sys.argv) > 1 else MODULE.parent / "dylanmaudio-marketing"
+ICONS = MARKETING / "icons" / "companion"
 OUT = MODULE / "src" / "control" / "looks" / "images.ts"
 
 LOGOS = {
-    "bridge": "apps/midi-bridge/assets/MIDI Bridge - dLive.iconset/icon_128x128@2x.png",
-    "tlt": "apps/talk-light-trigger/packaging/assets/dLive TLT.iconset/icon_128x128@2x.png",
-    "ptt": "apps/pilot-tone-trigger/packaging/assets/dLive PTT.iconset/icon_128x128@2x.png",
-    "tct": "apps/time-code-tool/packaging/assets/Time Code Tool.iconset/icon_128x128@2x.png",
-    "cxc": "apps/console-control/packaging/assets/icon-1024-master.png",
+    # The operator's icon family, chosen 29 Nov 2026. One directory, one size:
+    # each file is already 144 px full-bleed, and the export is byte-stable
+    # from 126dcc3 on, so a re-run reproduces these bytes exactly.
+    #
+    # Show Recorder was in images.ts but not here (#801), so its logo had been
+    # pasted in by hand from a source carrying the macOS icon template's margin
+    # and drop shadow: 122x122 visible inside its 144, sitting 2 px low, where
+    # every other logo filled all 144. Reading it here fixes that and keeps the
+    # generated type honest -- `APP_LOGOS[app]` in looks.ts is built from these
+    # keys, so a missing app no longer compiles.
+    #
+    # There is a second set beside these, <id>-key.png, which fills the whole
+    # key and carries its own name band. That is a layout change, not an
+    # artwork swap, so it is not used here.
+    "bridge": "bridge.png",
+    "tlt": "tlt.png",
+    "ptt": "ptt.png",
+    "tct": "tct.png",
+    "cxc": "cxc.png",
+    "sr": "sr.png",
 }
 
 
@@ -207,8 +232,26 @@ def tct(colour):
     return render(w, h, draw)
 
 
-def logo(rel):
-    src = MONOREPO / rel
+def pixels(src):
+    """(width, height) of an image, via sips so no third-party module is needed."""
+    out = subprocess.run(["sips", "-g", "pixelWidth", "-g", "pixelHeight", str(src)],
+                         check=True, capture_output=True, text=True).stdout
+    dims = {k: int(v) for k, v in re.findall(r"(pixelWidth|pixelHeight): (\d+)", out)}
+    return dims.get("pixelWidth"), dims.get("pixelHeight")
+
+
+def logo(name):
+    """The icon's own bytes when it is already LOGO_PX square.
+
+    sips re-encodes even when it does not resize, which would throw away the
+    byte-stability the export was made for. So resize only a source that
+    actually needs it.
+    """
+    src = ICONS / name
+    if not src.is_file():
+        sys.exit(f"icon not found: {src}")
+    if pixels(src) == (LOGO_PX, LOGO_PX):
+        return src.read_bytes()
     with tempfile.TemporaryDirectory() as d:
         out = Path(d) / "logo.png"
         subprocess.run(["sips", "-Z", str(LOGO_PX), str(src), "--out", str(out)], check=True, capture_output=True)
@@ -220,8 +263,8 @@ def b64(data):
 
 
 def main():
-    if not MONOREPO.is_dir():
-        sys.exit(f"monorepo not found at {MONOREPO} — pass its path")
+    if not ICONS.is_dir():
+        sys.exit(f"Companion icons not found at {ICONS} — pass the marketing repo's path")
     logos = {app: logo(rel) for app, rel in LOGOS.items()}
     menubar = {
         "bridge": {**{s: mb(s) for s in ("stopped", "not_connected", "connecting", "connected", "error")},
@@ -231,11 +274,14 @@ def main():
         "tct": {s: tct(c) for s, c in TCT.items()},
     }
     lines = [
-        "// Generated by tools/app-images.py from the dylanmaudio monorepo — do not edit.",
-        "// Logos from each app's icon set; menu-bar icons redrawn from the apps' own geometry at 8x.",
+        "// Generated by tools/app-images.py — do not edit.",
+        "// Logos from dylanmaudio-marketing icons/companion; menu-bar icons redrawn from the apps' own geometry at 8x.",
         "",
         "/** Each app's logo, 144 px PNG, base64. */",
-        "export const APP_LOGOS: Record<'bridge' | 'tlt' | 'ptt' | 'tct' | 'cxc', string> = {",
+        # The type comes from LOGOS, never a hand-written list: the two drifted
+        # apart once already (#801) and a narrowed type is a build error, not a
+        # visible one.
+        f"export const APP_LOGOS: Record<{' | '.join(repr(a) for a in logos)}, string> = {{",
     ]
     lines += [f"\t{app}: '{b64(png)}'," for app, png in logos.items()]
     lines += ["}", "", "/** Each menu-bar app's icon in every state it shows, PNG, base64. */", "export const MENUBAR_ICONS = {"]
