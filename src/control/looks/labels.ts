@@ -7,6 +7,8 @@
  */
 
 import type { AppId } from '../registry.js'
+import type { GlyphName } from './glyph-images.js'
+import { GLYPH_FOR_CHOICE, GLYPH_FOR_CONTROL } from './glyph-map.js'
 import { KEY, PALETTE } from './palette.js'
 
 export const APP_NAME: Record<AppId, string> = {
@@ -77,6 +79,21 @@ export const GLYPH = {
 	undo: { char: '\u21B6', scale: 1.35 },
 	redo: { char: '\u21B7', scale: 1.35 },
 } as const satisfies Record<string, Mark>
+
+/**
+ * The drawn glyph a control wears, if it has one.
+ *
+ * Keyed exactly as the looks table is — `cxc.play`, or `tct.mode=read` for a
+ * choice — so the mapping stays in icons/companion/glyphs/map.json upstream
+ * and no key's artwork is chosen by hand here. A control the map does not
+ * name falls back to its `Mark`, so the character set still covers whatever
+ * the drawn set has not reached.
+ */
+export function glyphImage(id: string): GlyphName | undefined {
+	const eq = id.indexOf('=')
+	if (eq < 0) return GLYPH_FOR_CONTROL[id]
+	return GLYPH_FOR_CHOICE[id.slice(0, eq)]?.[id.slice(eq + 1)]
+}
 
 export interface KeyLook {
 	text: string

@@ -15,7 +15,9 @@ import { describe, expect, it } from 'vitest'
 import { load } from '../../../test/ctlmock.js'
 import { buildControlPresets } from '../definitions.js'
 import type { Catalogue } from '../types.js'
-import { GLYPH, KEY_LOOKS, type Mark } from './labels.js'
+import { GLYPH_PNG } from './glyph-images.js'
+import { GLYPH_FOR_CONTROL } from './glyph-map.js'
+import { GLYPH, glyphImage, KEY_LOOKS, type Mark } from './labels.js'
 
 interface Verified {
 	companion: string
@@ -70,7 +72,8 @@ describe('a marked key', () => {
 
 	it('carries the mark above its word, both as their own elements', () => {
 		const p = presets('sr').p_sr__record
-		expect(el(p, 'mark')?.text).toBe(GLYPH.record.char)
+		// REC is in the drawn set, so its mark is the image, not the character.
+		expect(el(p, 'mark')?.base64Image).toBe(GLYPH_PNG.record)
 		expect(el(p, 'label')?.text).toBe('REC')
 		// the word sits below the mark, and inside the key
 		expect((el(p, 'mark') as Json).y).toBeLessThan((el(p, 'label') as Json).y)
@@ -83,18 +86,60 @@ describe('a marked key', () => {
 		expect((el(p, 'mark') as Json).y).toBeGreaterThanOrEqual((el(p, 'critical') as Json).height)
 	})
 
-	it('is drawn bigger than a word would be', () => {
+	it('is given more of the key than its word', () => {
 		const mark = el(presets('sr').p_sr__play_stop, 'mark') as Json
 		const word = el(presets('sr').p_sr__play_stop, 'label') as Json
-		// fontsize is percent of the element's own box, so compare shares of the key
-		const share = (e: Json): number => ((e.fontsize as number) * (e.height as number)) / 100
-		expect(share(mark)).toBeGreaterThan(share(word) * 1.5)
+		// A drawn mark has no fontsize to compare, so the claim is about the
+		// boxes: the picture leads and the word captions it.
+		expect(mark.height as number).toBeGreaterThan(word.height as number)
 	})
 
 	it('changes nothing for a control with no mark', () => {
-		const p = presets('sr').p_sr__show
+		// Not `sr.show`: the drawn set marks that one. Every app's window
+		// toggle is a noun with no mark in either vocabulary.
+		const p = presets('sr').p_sr__window
 		expect(el(p, 'mark')).toBeUndefined()
 		expect(el(p, 'label')?.height).toBe(100)
+	})
+
+	it('a drawn mark carries no colour of its own', () => {
+		// The design rule, enforced where it is drawn rather than only in the
+		// artwork: the ring and the panel say what the state is. A glyph with
+		// a colour on it would fight them in exactly one state.
+		for (const app of ['bridge', 'tlt', 'ptt', 'tct', 'cxc', 'sr']) {
+			for (const [pid, preset] of Object.entries(presets(app))) {
+				const mark = el(preset, 'mark')
+				if (mark?.type !== 'image') continue
+				expect(mark.color, `${pid} tints its glyph`).toBeUndefined()
+			}
+		}
+	})
+
+	it('every control the map names wears that glyph, and no other', () => {
+		// The pairing labels.test.ts holds for words, held here for pictures:
+		// a map entry that never reaches a key is dead artwork, and a key
+		// drawn from the wrong entry is worse.
+		let checked = 0
+		for (const app of ['bridge', 'tlt', 'ptt', 'tct', 'cxc', 'sr']) {
+			const built = presets(app)
+			for (const c of catOf(app).controls ?? []) {
+				const want = GLYPH_FOR_CONTROL[c.id]
+				if (!want) continue
+				const preset = built[`p_${c.id.replace(/\./g, '__')}`]
+				if (!preset) continue // a kind that draws no key of its own
+				expect(el(preset, 'mark')?.base64Image, c.id).toBe(GLYPH_PNG[want])
+				checked++
+			}
+		}
+		// A resolver that silently returned nothing would pass every line above.
+		expect(checked).toBeGreaterThan(40)
+	})
+
+	it('resolves a choice by its value, the way the looks table is keyed', () => {
+		expect(glyphImage('tct.mode=read')).toBe('read')
+		expect(glyphImage('tct.mode=generate')).toBe('generate')
+		expect(glyphImage('tct.mode')).toBeUndefined()
+		expect(glyphImage('tct.mode=nonesuch')).toBeUndefined()
 	})
 
 	it('only marks controls the table knows, and every mark is from the vocabulary', () => {

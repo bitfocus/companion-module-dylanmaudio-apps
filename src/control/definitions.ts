@@ -27,7 +27,9 @@ import type { ActionsSchema } from '../actions.js'
 import type { FeedbacksSchema } from '../feedbacks.js'
 import type { ModuleSchema } from '../main.js'
 import type { VariablesSchema } from '../variables.js'
-import { KEY_LOOKS, keyLabel, type KeyLook, type Mark } from './looks/labels.js'
+import type { GlyphName } from './looks/glyph-images.js'
+import { GLYPH_PNG } from './looks/glyph-images.js'
+import { glyphImage, KEY_LOOKS, keyLabel, type KeyLook, type Mark } from './looks/labels.js'
 import * as L from './looks/layers.js'
 import { GROUP_TINT, KEY, PALETTE } from './looks/palette.js'
 import type { Catalogue, CmdValue, ControlDef, StateKeyDef, StateValue } from './types.js'
@@ -380,26 +382,35 @@ function controlKey(
 	feedbacks: L.Json[],
 	steps: L.Json[],
 	mark?: Mark,
+	drawn?: GlyphName,
 ): L.Preset {
 	const top = critical ? 8 : 0
 	const area = critical ? { ...L.FULL, y: 8, h: 92 } : L.FULL
-	const body: L.Json[] = mark
+	const markBox = { x: 0, y: top, w: 100, h: MARK_H }
+	const body: L.Json[] = drawn
 		? [
-				L.text(
-					'mark',
-					mark.char,
-					{ x: 0, y: top, w: 100, h: MARK_H },
-					{
-						fontsize: L.markSize(MARK_OF_KEY * (mark.scale ?? 1), MARK_H),
-						color: PALETTE.white,
-					},
-				),
+				// Same id and same box as a character mark, so the app frame and
+				// every test that reasons about where the mark sits keep working.
+				// It carries no colour: the ring and the panel say what the state
+				// is, and `opacity` is what dims it when a control is unavailable.
+				L.image('mark', GLYPH_PNG[drawn], markBox),
 				L.text('label', label, WORD_BOX, {
 					fontsize: Math.min(L.fitSize(label, WORD_BOX.h), WORD_CAP),
 					color: PALETTE.white,
 				}),
 			]
-		: [L.text('label', label, area, { fontsize: L.fitSize(label, area.h), color: PALETTE.white })]
+		: mark
+			? [
+					L.text('mark', mark.char, markBox, {
+						fontsize: L.markSize(MARK_OF_KEY * (mark.scale ?? 1), MARK_H),
+						color: PALETTE.white,
+					}),
+					L.text('label', label, WORD_BOX, {
+						fontsize: Math.min(L.fitSize(label, WORD_BOX.h), WORD_CAP),
+						color: PALETTE.white,
+					}),
+				]
+			: [L.text('label', label, area, { fontsize: L.fitSize(label, area.h), color: PALETTE.white })]
 	return L.layered(
 		name,
 		[L.box('bg', bg), ...(critical ? [L.box('critical', KEY.critical, { ...L.FULL, h: 8 })] : []), ...body],
@@ -491,6 +502,7 @@ export function buildControlPresets(
 						[...whenOn(c.enabled_when, KEY.attention), ...lights(look)],
 						L.press(aid),
 						look?.glyph,
+						glyphImage(c.id),
 					),
 				)
 				break
@@ -505,6 +517,7 @@ export function buildControlPresets(
 						[...whenOn(c.state, look?.on ?? KEY.on), ...lights(look)],
 						L.press(aid, { mode: 'toggle' }),
 						look?.glyph,
+						glyphImage(c.id),
 					),
 				)
 				break
@@ -525,6 +538,7 @@ export function buildControlPresets(
 							[...chosen, ...lights(v)],
 							L.press(aid, { value }),
 							v?.glyph,
+							glyphImage(`${c.id}=${value}`),
 						),
 					)
 				}
@@ -574,7 +588,16 @@ export function buildControlPresets(
 				if (acceptsEmpty(c))
 					add(
 						pid,
-						controlKey(c.label, short, tint, isCritical(c), lights(look), L.press(aid, { value: '' }), look?.glyph),
+						controlKey(
+							c.label,
+							short,
+							tint,
+							isCritical(c),
+							lights(look),
+							L.press(aid, { value: '' }),
+							look?.glyph,
+							glyphImage(c.id),
+						),
 					)
 				break
 		}
