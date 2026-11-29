@@ -35,6 +35,8 @@ export const GLYPH_FOR_CONTROL: Record<string, GlyphName> = {
 	'cxc.conform-console': 'check',
 	'cxc.preflight': 'check',
 	'cxc.lock-all-tracks': 'lock',
+	'cxc.lock-track': 'lock',
+	'cxc.reference-out-mute': 'mute',
 	'cxc.insert-cue-mute': 'mute',
 	'cxc.insert-cue-unmute': 'unmute',
 	'cxc.insert-cue-scene': 'scene',
