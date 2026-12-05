@@ -1,6 +1,6 @@
 # Changelog — dylanmaudio-apps (Bitfocus Companion module)
 
-## Unreleased — 1.2.0 (rc.3; the 3 Dec Bitfocus submission)
+## Unreleased — 1.2.0
 
 - **Every open-app key works again, and the two windowed apps only open**
   (#705). The Birmingham rehearsal's Companion log (26 Nov 2026) has 13
@@ -111,7 +111,7 @@ open_app: {"window":"Value is not in the list of choices"}`. #705 gave
   chosen from four candidates on a real deck.
 - **MIDI Bridge is now Console Bridge** (dylanmaudio/dLive-Utility-Apps#694).
   The app is renamed at its 1.5.0, because it no longer speaks only MIDI —
-  OSC to the Wing and the DiGiCo SD, RCP to the Yamahas — and because the old
+  OSC to the Wing and the DiGiCo SD — and because the old
   name was crowded. This module follows it in every word you see: the
   connection's name and help, the status and log lines, the key labels, the
   store description. For this release it says "formerly MIDI Bridge" where
@@ -137,6 +137,17 @@ open_app: {"window":"Value is not in the list of choices"}`. #705 gave
   record — a mark that would arrive on a key as a missing-glyph box, or in the
   emoji font's own colours where a feedback could not light it, fails here
   instead of in a show.
+
+- **And 71 of them now carry drawn icons.** The apps' own artwork — play,
+  stop, record, markers, cues, windows and the rest — replaces the font mark
+  on the controls it was drawn for: white, at the top of the key, with the
+  word beneath it at one size across a row, so the ring and the background
+  still carry the state. A control the artwork has no drawing for keeps its
+  character mark. Show Recorder's logo now fills its key like the other
+  apps' do. Console Control gains **CUE SCENE** and **CUE ACTION** keys, a
+  fixed number per key that you set on the key (each starts at 1). As
+  before, keys already on a page keep the look they were placed with; a
+  newly placed preset has the new one.
 
 - **Each app's key wears the app's own colour, as the app reports it.** The
   identity key — the logo that opens the app — is painted from the `brand`
@@ -166,8 +177,7 @@ open_app: {"window":"Value is not in the list of choices"}`. #705 gave
 - **A desk the bridge verifies while you are connected now works** without
   reconnecting. MIDI Bridge re-sends its console block whenever it changes,
   and the module was reading it only at connect — so on a console the bridge
-  can only identify after asking the desk its model (a Yamaha: the Rivage
-  PM5 and the DM7 Compact are verified separately), the connection could sit
+  can only identify after asking the desk its model, the connection could sit
   there saying "this module version drives a dLive only" for the whole
   session on a desk it was free to drive. The scene settings are re-read from
   the same block.
@@ -185,11 +195,9 @@ open_app: {"window":"Value is not in the list of choices"}`. #705 gave
 - **A recall that reports no place no longer puts the current scene at 0.**
   A scene event can carry `number: null` with the number on screen beside
   it, and `Number(null)` is 0, so the current scene went to 0; the module
-  now reads the screen number instead. Written for a Yamaha on the driver
-  thread's word of 28 Oct, which that thread withdrew on 5 Nov: every
-  Yamaha recall reports its place, and the two families whose own recall
+  now reads the screen number instead. The two families whose own recall
   the bridge announces at send (the Wing, the Avantis) count their scenes
-  and so fill the place in. So this is a guard against a 0 that no shipped
+  and so fill the place in, so this is a guard against a 0 that no shipped
   desk produces today, not a fix an operator will see. Same cause as the
   snapshot fix above it in this list, in the live stream rather than at
   connect.
@@ -203,10 +211,6 @@ open_app: {"window":"Value is not in the list of choices"}`. #705 gave
   stayed empty for the rest of the session. A number is no longer taken
   for a place: the variable now waits for the desk's own word, and a
   refused recall leaves it as it was.
-- **Scene recall takes a scene list.** A Yamaha DM7 keeps two, A and B. A
-  new **Scene list** box names one; empty means the desk's only list, which
-  is every other console. A list the desk does not have recalls nothing and
-  says so, rather than silently recalling from the other one.
 
 - **Linked stereo pairs are no longer invisible** (#268). MIDI Bridge
   reports `{linked, half, partner}` per strip and the module was dropping

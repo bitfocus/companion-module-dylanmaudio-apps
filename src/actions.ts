@@ -66,6 +66,13 @@ function sceneIntent(o: Opts): Intent {
 	// An empty box is NO LIST, never an empty one: the bridge answers 400
 	// `bad_intent` for `scene_list: ""`, and "no pin means no field" is the
 	// same rule the scene-name pin is written to (Client API v1 §8).
+	//
+	// The Scene list box itself is off the action for 1.2.0: the operator,
+	// 5 Dec 2026, "lets leave Yamaha out until its ready with the other
+	// apps", and the DM7 is the only desk with a second list (24 Nov: list A
+	// only, which is the empty box). The id `scene_list` was never in a
+	// released version, so this costs no upgrade script; reading it here
+	// keeps the plumbing for the day the box comes back.
 	const list = str(o, 'scene_list').trim()
 	const inList = list === '' ? {} : { scene_list: list }
 	const typed = str(o, 'scene_number').trim()
@@ -580,17 +587,6 @@ export function buildActions(ctx: ModuleContext): CompanionActionDefinitions<Act
 						'Only used on a console that numbers its scenes, such as a DiGiCo, where an inserted ' +
 						'snapshot is numbered 1.50. Leave this empty and the Scene field above is used as the ' +
 						'number. Accepts an expression.',
-					default: '',
-					useVariables: true,
-				},
-				{
-					type: 'textinput',
-					id: 'scene_list',
-					label: 'Scene list (only where the desk keeps more than one)',
-					tooltip:
-						'A Yamaha DM7 keeps two scene lists, A and B. Name one here to recall from it. ' +
-						'Leave this empty on every other console — a list named on a desk that keeps one ' +
-						'refuses the recall rather than guessing. Accepts an expression.',
 					default: '',
 					useVariables: true,
 				},
