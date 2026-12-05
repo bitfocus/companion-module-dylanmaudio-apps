@@ -1,6 +1,6 @@
 # Changelog — dylanmaudio-apps (Bitfocus Companion module)
 
-## Unreleased — 1.2.0
+## 1.2.0 — 2026-12
 
 - **Every open-app key works again, and the two windowed apps only open**
   (#705). The Birmingham rehearsal's Companion log (26 Nov 2026) has 13
