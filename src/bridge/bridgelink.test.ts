@@ -514,6 +514,61 @@ describe('BridgeLink', () => {
 			}
 		})
 
+		it("another lane's ack is not this module's, even when its cid matches ours (#808)", async () => {
+			// 28 Nov, on tour: Console Control's Sync acks reached the Companion
+			// module on the shared stream and were warned about as its own. From
+			// Console Bridge 1.5.0 every ack names its lane (spec §8), and the
+			// worst case is a stranger reusing this module's exact cid.
+			const seen = leveled(link)
+			link.start()
+			await waitFor(() => link.isOk && bridge.streamOpen, 'ok + stream')
+			link.fadeTo({ type: 'input', index: 5 }, { lv: 95 }, 2000)
+			await waitFor(() => bridge.cmds.length >= 1, 'fade')
+			const cid = String(bridge.cmds[0].body.cid)
+			bridge.pushEvent('ack', { cid, lane_id: 'someone-else', ok: false, error: { code: 'console_down' } })
+			await new Promise((r) => setTimeout(r, 50))
+			expect(seen.some(([lvl]) => lvl === 'warn')).toBe(false)
+			// ...and the fade's own ack, on our lane, still warns: the stranger's
+			// did not use up the pending entry.
+			const ours = String(bridge.cmds[0].body.lane_id)
+			bridge.pushEvent('ack', { cid, lane_id: ours, ok: false, error: { code: 'console_down' } })
+			await waitFor(() => seen.some(([lvl]) => lvl === 'warn'), 'the warning')
+			expect(seen.find(([lvl]) => lvl === 'warn')?.[1]).toBe("fade didn't finish: console_down")
+		})
+
+		it("every cid carries this link's own tag, so a 1.4.x bridge's acks can't collide (#808)", async () => {
+			// A bridge before 1.5.0 names no lane on an ack, so the cid is all
+			// there is. Two links must never send the same one: a bare counter
+			// gave every client `c1` first.
+			const other = new BridgeLink({
+				host: '127.0.0.1',
+				port: bridge.port,
+				laneName: 'other',
+				baseChannel: 12,
+				retryMs: 50,
+			})
+			link.start()
+			other.start()
+			try {
+				await waitFor(() => link.isOk && other.isOk, 'both ok')
+				link.send({ op: 'mute', type: 'input', index: 1, on: true })
+				other.send({ op: 'mute', type: 'input', index: 1, on: true })
+				await waitFor(() => bridge.cmds.length >= 2, 'both posted')
+				const cids = bridge.cmds.slice(-2).map((c) => String(c.body.cid))
+				expect(cids[0]).not.toBe(cids[1])
+				for (const c of cids) expect(c).toMatch(/^[0-9a-f]{6}-c\d+$/)
+				// A stranger's c1 with no lane, as a 1.4.5 bridge sends it, is not ours.
+				const seen = leveled(link)
+				link.fadeTo({ type: 'input', index: 5 }, { lv: 95 }, 2000)
+				await waitFor(() => bridge.cmds.length >= 3, 'fade')
+				bridge.pushEvent('ack', { cid: 'c1', ok: false, error: { code: 'console_down' } })
+				await waitFor(() => seen.some(([, m]) => m.includes('console_down')), 'the line')
+				expect(seen.some(([lvl]) => lvl === 'warn')).toBe(false)
+			} finally {
+				other.stop()
+			}
+		})
+
 		it('an ack that says ok says nothing at all', async () => {
 			const seen = await sendFadeAndAck({ ok: true })
 			await new Promise((r) => setTimeout(r, 50))

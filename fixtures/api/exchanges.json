@@ -1,7 +1,7 @@
 {
   "schema": "dlive-api-fixtures/1",
   "source": "docs/bridge-client-api-v1.md (accepted 2026-08-25; amended 2026-09-07, spec 1a: broadcast-driven mirror 1.2)",
-  "note": "Authority for the Client API wire shapes, BOTH sides: the monorepo server replays requests and asserts responses; the Companion module mocks the server from the same file (vendored by tools/sync_fixtures.sh, monorepo -> module repo — the REVERSE of the protocol fixtures). Matching rules: response bodies are SUBSET-matched (extra server keys are allowed — additive changes don't bump v1, spec §11); '<str>'/'<int>' match any value of that type; '<lane>' is substituted with the lane_id registered by the most recent hello case; a case with 'family' runs against that console's server (with 'codec': true, its codec too; with 'model', the desk has said it is that model; with 'desk', it has first heard those events from its desk, as its driver decodes them), a release build's, and its '<lane>' is the lane the last hello on that server registered; 'sends' asserts the exact console-bound hex the request must produce. A request's 'headers' and 'content_type' are sent as given (a body is sent as application/json unless 'content_type' says otherwise); an empty 'sends' asserts that nothing reached the console. A case's 'acks' lists the acks the stream must carry after its request (#602): subset-matched, in any order, within 5 s, such as a fade's when it lands or stops and a query's when its Gets are answered or time out. Its 'sends' are checked once they have come. A case with 'console': 'down' runs against a dLive server whose console link is down, so every write to it fails; its '<lane>' is the lane the last hello on that server registered. A case with 'peer': 'lan' is a request from another computer to a dLive server that lets other computers in (Console Bridge on the LAN, spec §4); '<token>' in its path or headers is that server's token, and its '<lane>' is the lane the last 'peer': 'lan' hello registered. Never edit a case to make a test green — change the spec first, then both sides.",
+  "note": "Authority for the Client API wire shapes, BOTH sides: the monorepo server replays requests and asserts responses; the Companion module mocks the server from the same file (vendored by tools/sync_fixtures.sh, monorepo -> module repo — the REVERSE of the protocol fixtures). Matching rules: response bodies are SUBSET-matched (extra server keys are allowed — additive changes don't bump v1, spec §11); '<str>'/'<int>' match any value of that type; '<lane>' is substituted with the lane_id registered by the most recent hello case; a case with 'family' runs against that console's server (with 'codec': true, its codec too; with 'model', the desk has said it is that model; with 'desk', it has first heard those events from its desk, as its driver decodes them), a release build's, and its '<lane>' is the lane the last hello on that server registered; 'sends' asserts the exact console-bound hex the request must produce. A request's 'headers' and 'content_type' are sent as given (a body is sent as application/json unless 'content_type' says otherwise); an empty 'sends' asserts that nothing reached the console. A case's 'acks' lists the acks the stream must carry after its request (#602): subset-matched, in any order, within 5 s, such as a fade's when it lands or stops and a query's when its Gets are answered or time out. Every ack names the lane whose command it answers (spec §8), so an ack's '<lane>' is the lane its request was sent on. Its 'sends' are checked once they have come. A case with 'console': 'down' runs against a dLive server whose console link is down, so every write to it fails; its '<lane>' is the lane the last hello on that server registered. A case with 'console': 'stopped' runs against a dLive server stopped from the menu bar (#798): its link is down, so every write fails, and the Client API knows it was stopped; its '<lane>' is the lane the last hello on that server registered. A case with 'peer': 'lan' is a request from another computer to a dLive server that lets other computers in (Console Bridge on the LAN, spec §4); '<token>' in its path or headers is that server's token, and its '<lane>' is the lane the last 'peer': 'lan' hello registered. Never edit a case to make a test green — change the spec first, then both sides.",
   "cases": [
     {
       "id": "info.ok",
@@ -32,6 +32,90 @@
       "response": {"status": 200, "body": {"console": {
         "driver": "dlive",
         "cold_sync": {"state": "reading", "asked": 0, "answered": 0}}}}
+    },
+    {
+      "id": "info.console.dlive.desk_scene_names",
+      "reads_desk": true,
+      "note": "#799 (spec §1c, Console Bridge 1.5.0 on the Mac): a build that reads the dLive's scene list and MIDI Actions over the console's editor port declares it in the console block's capabilities, from the link, before any read: \"desk_scene_names\" and \"desk_actions\", appended to the dLive's own. `capabilities` is an array of strings: a client looks for the string, never at a position. A case with 'reads_desk' runs against a real Console Bridge core on a dLive at base channel 12 with both release switches on, its own for the case; its 'desk_read' is the reads it takes before the request, as the reader returns them: the places read ('places', 500 on a dLive) with the names of those that hold a scene, by place; the Action records in the desk's order (a name and the desk's 8-byte id, hex) and the MIDI Manager's trigger table (the desk's one MIDI channel, and each trigger's CC, value and the id of the Action it fires). A case's 'events' are what the stream carries from just before its last read, in that order, each subset-matched, other events allowed between. Absent on a bridge without them (1.4.x; a 1.5.0 build on Windows, where they are off, or one whose switches are off): a client then says the desk's names aren't offered.",
+      "request": {"method": "GET", "path": "/api/v1/info"},
+      "response": {"status": 200, "body": {
+        "base_channel": 12,
+        "console": {"driver": "dlive", "capabilities": [
+          "action_fire", "colour_get", "colour_set", "fader", "mute", "name_broadcast",
+          "name_get", "name_set", "scene_lights", "scene_recall", "send_level",
+          "trigger_receive", "desk_scene_names", "desk_actions"]}}}
+    },
+    {
+      "id": "state.desk_scene_names.dlive",
+      "reads_desk": true,
+      "desk_read": {"places": 500, "names": {"1": "Walk-in", "2": "Song 1", "12": "Encore", "500": "Reset"}},
+      "note": "#799 (spec §1c): after a read, the dLive's scene list is in the state by place (the scene's number on a dLive, 1–500): `scene.<n>.name` for each place that holds a scene, then `scene.count`, the places read (500, not the number that hold a scene). A client waits for `scene.count` before it takes the list. An empty place has no name: absent from a first read, null after one that had a name (stream.desk_scene_names.reread). No `scene.<n>.number`: the dLive's scenes go by place.",
+      "request": {"method": "GET", "path": "/api/v1/state"},
+      "response": {"status": 200, "body": {"state": {
+        "scene.count": 500,
+        "scene.1.name": "Walk-in", "scene.2.name": "Song 1",
+        "scene.12.name": "Encore", "scene.500.name": "Reset"}}}
+    },
+    {
+      "id": "stream.desk_scene_names.reread",
+      "reads_desk": true,
+      "desk_read": [
+        {"places": 500, "names": {"1": "Walk-in", "2": "Song 1"}},
+        {"places": 500, "names": {"1": "Walk-in", "3": "Song 2"}}],
+      "note": "#799 (spec §1c): the list read again (each connect reads it; here Scene 2 was cleared and Scene 3 stored at the desk between). On the stream, `scene.count` goes null first, so a client never takes a half-read list for a whole one; then each place whose name changed (a cleared one null); then `scene.count` again. A place whose name didn't change sends nothing.",
+      "request": {"method": "GET", "path": "/api/v1/state"},
+      "response": {"status": 200, "body": {"state": {
+        "scene.count": 500, "scene.1.name": "Walk-in", "scene.2.name": null,
+        "scene.3.name": "Song 2"}}},
+      "events": [
+        {"event": "delta", "data": {"path": "scene.count", "value": null, "provenance": {"source": "bridge"}}},
+        {"event": "delta", "data": {"path": "scene.2.name", "value": null, "provenance": {"source": "bridge"}}},
+        {"event": "delta", "data": {"path": "scene.3.name", "value": "Song 2", "provenance": {"source": "bridge"}}},
+        {"event": "delta", "data": {"path": "scene.count", "value": 500, "provenance": {"source": "bridge"}}}]
+    },
+    {
+      "id": "state.desk_actions.dlive",
+      "reads_desk": true,
+      "desk_read": {"places": 500, "names": {"1": "Walk-in"},
+        "actions": [
+          {"name": "Vocal FX on", "id": "0000000000000001"},
+          {"name": "Delay throw", "id": "0000000000000002"},
+          {"name": "Backup scene", "id": "0000000000000003"},
+          {"name": "Blackout", "id": "0000000000000004"}],
+        "trigger_table": {"channel": 12, "triggers": [
+          {"cc": 20, "value": 1, "id": "0000000000000001"},
+          {"cc": 20, "value": 2, "id": "0000000000000002"},
+          {"cc": 80, "value": 1, "id": "0000000000000004"}]}},
+      "note": "#799 (spec §1c, \"desk_actions\"): the desk's MIDI Actions, read with the scene list: `action.<n>.name` and `action.<n>.trigger` by the desk's order from 1, then `action.count`. A trigger is the MIDI message the desk fires that Action on, {\"kind\": \"cc\", \"channel\", \"number\", \"value\"}, channel 1–16. Here the desk's MIDI channel is Console Bridge's (info's base_channel, 12). An Action with no trigger has its name and no trigger (absent from a first read, null after one where it had one): nothing fires it. One on a CC outside the Action lanes' range (Blackout, CC 80) is in the state as the desk has it; whether a client can fire it is the client's rule (Console Control: ACTION_CC_POOL).",
+      "request": {"method": "GET", "path": "/api/v1/state"},
+      "response": {"status": 200, "body": {"state": {
+        "action.count": 4,
+        "action.1.name": "Vocal FX on",
+        "action.1.trigger": {"kind": "cc", "channel": 12, "number": 20, "value": 1},
+        "action.2.name": "Delay throw",
+        "action.2.trigger": {"kind": "cc", "channel": 12, "number": 20, "value": 2},
+        "action.3.name": "Backup scene",
+        "action.4.name": "Blackout",
+        "action.4.trigger": {"kind": "cc", "channel": 12, "number": 80, "value": 1}}}}
+    },
+    {
+      "id": "state.desk_actions.other_channel.dlive",
+      "reads_desk": true,
+      "desk_read": {"places": 500, "names": {"1": "Walk-in"},
+        "actions": [
+          {"name": "Vocal FX on", "id": "0000000000000001"},
+          {"name": "Delay throw", "id": "0000000000000002"}],
+        "trigger_table": {"channel": 1, "triggers": [
+          {"cc": 20, "value": 1, "id": "0000000000000001"},
+          {"cc": 20, "value": 2, "id": "0000000000000002"}]}},
+      "note": "#799 (spec §1c): the desk's MIDI channel (1 here) isn't Console Bridge's (12): every trigger names channel 1, and a client that sends on 12 fires none of them. A dLive's Actions all fire on its one MIDI channel, from the MIDI Manager's table: a list never mixes channels, so a client compares the channel with base_channel for the whole list.",
+      "request": {"method": "GET", "path": "/api/v1/state"},
+      "response": {"status": 200, "body": {"state": {
+        "action.count": 2,
+        "action.1.name": "Vocal FX on",
+        "action.1.trigger": {"kind": "cc", "channel": 1, "number": 20, "value": 1},
+        "action.2.name": "Delay throw",
+        "action.2.trigger": {"kind": "cc", "channel": 1, "number": 20, "value": 2}}}}
     },
     {
       "id": "info.console.digico",
@@ -162,7 +246,7 @@
                                       "to_db": -5.0, "over_ms": 0}}},
       "response": {"status": 200, "body": {"cid": "fx-fade1", "ok": true, "pending": true}},
       "sends": ["f0 00 00 1a 50 10 01 00 0b 05 0b 17 04 f7", "bb 63 04 bb 62 17 bb 06 61"],
-      "acks": [{"cid": "fx-fade1", "ok": true}]
+      "acks": [{"cid": "fx-fade1", "lane_id": "<lane>", "ok": true}]
     },
     {
       "id": "cmd.fade.long",
@@ -181,8 +265,8 @@
                   "body": {"lane_id": "<lane>", "cid": "fx-fade3",
                            "intent": {"op": "fader", "type": "input", "index": 6, "db": 0.0}}},
       "response": {"status": 200, "body": {"cid": "fx-fade3", "ok": true}},
-      "acks": [{"cid": "fx-fade3", "ok": true},
-               {"cid": "fx-fade2", "ok": false, "error": {
+      "acks": [{"cid": "fx-fade3", "lane_id": "<lane>", "ok": true},
+               {"cid": "fx-fade2", "lane_id": "<lane>", "ok": false, "error": {
                  "code": "fade_stopped", "message": "stopped by a write to that fader"}}]
     },
     {
@@ -203,9 +287,9 @@
                            "intent": {"op": "fade", "type": "input", "index": 8,
                                       "to_db": -5.0, "over_ms": 0}}},
       "response": {"status": 200, "body": {"cid": "fx-fade5", "ok": true, "pending": true}},
-      "acks": [{"cid": "fx-fade4", "ok": false, "error": {
+      "acks": [{"cid": "fx-fade4", "lane_id": "<lane>", "ok": false, "error": {
                  "code": "fade_stopped", "message": "stopped by another fade on that fader"}},
-               {"cid": "fx-fade5", "ok": true}]
+               {"cid": "fx-fade5", "lane_id": "<lane>", "ok": true}]
     },
     {
       "id": "cmd.wrong_console.family",
@@ -227,7 +311,7 @@
                                       "fields": ["name"]}}},
       "response": {"status": 200, "body": {"cid": "fx-q1", "ok": true, "pending": true}},
       "sends": ["f0 00 00 1a 50 10 01 00 0b 01 06 f7"],
-      "acks": [{"cid": "fx-q1", "ok": false, "error": {"code": "query_timeout"}}]
+      "acks": [{"cid": "fx-q1", "lane_id": "<lane>", "ok": false, "error": {"code": "query_timeout"}}]
     },
     {
       "id": "hello.console_down",
@@ -249,6 +333,28 @@
                                       "to_db": -5.0, "over_ms": 1000}}},
       "response": {"status": 502, "body": {
         "cid": "fx-down1", "ok": false, "error": {"code": "console_down"}}},
+      "sends": []
+    },
+    {
+      "id": "hello.console_stopped",
+      "console": "stopped",
+      "note": "#798 (MIDI Bridge 1.5.0, on the Mac): Console Bridge stopped from the menu bar closes its console session and keeps its Client API, so a hello still works.",
+      "request": {"method": "POST", "path": "/api/v1/hello",
+                  "body": {"v": 1, "session": "main",
+                           "name": "Fixture Lane (stopped)", "kind": "companion"}},
+      "response": {"status": 200, "body": {
+        "v": 1, "session": "main", "lane_id": "<str>"}}
+    },
+    {
+      "id": "cmd.console_down.stopped",
+      "console": "stopped",
+      "note": "#798 (MIDI Bridge 1.5.0, on the Mac): while Console Bridge is stopped from the menu bar, a write is refused 502 console_down, as on any down link, and the error says why: \"reason\": \"stopped\", with a message that says so. The code is unchanged, so a client that acts on console_down needs nothing new. A fade the Stop cuts acks the same on the stream. Running, a console_down carries no reason.",
+      "request": {"method": "POST", "path": "/api/v1/cmd",
+                  "body": {"lane_id": "<lane>", "cid": "fx-stop1",
+                           "intent": {"op": "mute", "type": "input", "index": 5, "on": true}}},
+      "response": {"status": 502, "body": {
+        "cid": "fx-stop1", "ok": false,
+        "error": {"code": "console_down", "reason": "stopped"}}},
       "sends": []
     },
     {
@@ -419,10 +525,12 @@
     {"id": "cmd.query.pan.sd", "family": "digico", "codec": true, "model": "SD11", "request": {"method": "POST", "path": "/api/v1/cmd", "body": {"lane_id": "<lane>", "cid": "fx-sd7", "intent": {"op": "query", "type": "input", "index": 8, "fields": ["pan"]}}}, "response": {"status": 200, "body": {"ok": true, "pending": true}}, "note": "#243: these aren't in the cold sync; a query reads them, the answers as deltas."},
     {"id": "cmd.alt.unsupported", "family": "digico", "codec": true, "model": "SD11", "request": {"method": "POST", "path": "/api/v1/cmd", "body": {"lane_id": "<lane>", "cid": "fx-sd-alt1", "intent": {"op": "alt", "type": "input", "index": 1, "on": true}}}, "response": {"status": 400, "body": {"ok": false, "error": {"code": "unsupported_op"}}}, "sends": [], "note": "#304: a strip's main/alt input, only where the block claims `alt` and declares it (the Wing first); the SD's isn't measured yet."},
     {"id": "cmd.query.alt.unsupported", "family": "digico", "codec": true, "model": "SD11", "request": {"method": "POST", "path": "/api/v1/cmd", "body": {"lane_id": "<lane>", "cid": "fx-sd-alt2", "intent": {"op": "query", "type": "input", "index": 1, "fields": ["alt"]}}}, "response": {"status": 400, "body": {"ok": false, "error": {"code": "unsupported_op"}}}, "sends": [], "note": "#304: `query` field `alt` reads the switch and the alt source where the block claims `alt`."},
-    {"id": "hello.digico.sd12", "family": "digico", "codec": true, "model": "SD12", "request": {"method": "POST", "path": "/api/v1/hello", "body": {"v": 1, "session": "main", "name": "Fixture SD Lane", "kind": "app", "consoles": ["digico"]}}, "response": {"status": 200, "body": {"lane_id": "<str>", "capabilities": {"fader_db": false}}}, "note": "Per-model verification: a model the driver wasn't checked on has no fader_db."},
-    {"id": "cmd.mute.desk_unverified", "family": "digico", "codec": true, "model": "SD12", "request": {"method": "POST", "path": "/api/v1/cmd", "body": {"lane_id": "<lane>", "cid": "fx-sd8", "intent": {"op": "mute", "type": "input", "index": 1, "on": true}}}, "response": {"status": 400, "body": {"ok": false, "error": {"code": "desk_unverified"}}}, "sends": [], "note": "Per-model verification: in a release build an unverified model's writes are refused, naming the desk; a test build lets them through."},
+    {"id": "hello.digico.sd12", "family": "digico", "codec": true, "model": "SD12", "request": {"method": "POST", "path": "/api/v1/hello", "body": {"v": 1, "session": "main", "name": "Fixture SD Lane", "kind": "app", "consoles": ["digico"]}}, "response": {"status": 200, "body": {"lane_id": "<str>", "capabilities": {"fader_db": true}}}, "note": "#716: every SD and Quantum is verified by family, so an SD12 has fader_db as the SD11 does."},
+    {"id": "hello.yamaha.dm7", "family": "yamaha", "codec": true, "model": "DM7", "request": {"method": "POST", "path": "/api/v1/hello", "body": {"v": 1, "session": "main", "name": "Fixture Yamaha Lane", "kind": "app", "consoles": ["yamaha"]}}, "response": {"status": 200, "body": {"lane_id": "<str>", "capabilities": {"fader_db": false}}}, "note": "Per-model verification: a model the driver wasn't checked on (a full DM7) has no fader_db."},
+    {"id": "cmd.mute.desk_unverified", "family": "yamaha", "codec": true, "model": "DM7", "request": {"method": "POST", "path": "/api/v1/cmd", "body": {"lane_id": "<lane>", "cid": "fx-ym1", "intent": {"op": "mute", "type": "input", "index": 1, "on": true}}}, "response": {"status": 400, "body": {"ok": false, "error": {"code": "desk_unverified"}}}, "sends": [], "note": "Per-model verification: in a release build an unverified model's writes are refused, naming the desk; a test build lets them through. On the Yamaha since #716 (no DiGiCo model is unverified any more)."},
     {"id": "hello.digico.unidentified", "family": "digico", "codec": true, "request": {"method": "POST", "path": "/api/v1/hello", "body": {"v": 1, "session": "main", "name": "Fixture SD Lane", "kind": "app", "consoles": ["digico"]}}, "response": {"status": 200, "body": {"lane_id": "<str>"}}, "note": "A desk that hasn't said which model it is yet."},
-    {"id": "cmd.mute.model_unavailable", "family": "digico", "codec": true, "request": {"method": "POST", "path": "/api/v1/cmd", "body": {"lane_id": "<lane>", "cid": "fx-sd9", "intent": {"op": "mute", "type": "input", "index": 1, "on": true}}}, "response": {"status": 503, "body": {"ok": false, "error": {"code": "model_unavailable"}}}, "sends": [], "note": "Before the desk has said its model: 503, which a client retries."},
+    {"id": "hello.yamaha.unidentified", "family": "yamaha", "codec": true, "request": {"method": "POST", "path": "/api/v1/hello", "body": {"v": 1, "session": "main", "name": "Fixture Yamaha Lane", "kind": "app", "consoles": ["yamaha"]}}, "response": {"status": 200, "body": {"lane_id": "<str>"}}, "note": "A desk that hasn't said which model it is yet."},
+    {"id": "cmd.mute.model_unavailable", "family": "yamaha", "codec": true, "request": {"method": "POST", "path": "/api/v1/cmd", "body": {"lane_id": "<lane>", "cid": "fx-ym2", "intent": {"op": "mute", "type": "input", "index": 1, "on": true}}}, "response": {"status": 503, "body": {"ok": false, "error": {"code": "model_unavailable"}}}, "sends": [], "note": "Before the desk has said its model, where the family's writes are verified per model: 503, which a client retries. On the Yamaha since #716 (the DiGiCo no longer gates by model)."},
     {"id": "hello.wing", "family": "wing", "codec": true, "request": {"method": "POST", "path": "/api/v1/hello", "body": {"v": 1, "session": "main", "name": "Fixture Wing Lane", "kind": "app", "consoles": ["wing"]}}, "response": {"status": 200, "body": {"lane_id": "<str>"}}, "note": "#304: the Wing's block, with its codec, for its main/alt cases."},
     {"id": "cmd.alt.wing", "family": "wing", "codec": true, "request": {"method": "POST", "path": "/api/v1/cmd", "body": {"lane_id": "<lane>", "cid": "fx-wing1", "intent": {"op": "alt", "type": "input", "index": 10, "on": true}}}, "response": {"status": 200, "body": {"ok": true}}, "sends": ["2f63682f31302f696e2f7365742f616c74737263000000002c69000000000001"], "note": "#304: a channel to its alt source, /ch/10/in/set/altsrc ,i 1 (RESEARCH's MA.3: taken at once, echoed natively, the surface follows). false puts main back."},
     {"id": "cmd.alt.no_on", "family": "wing", "codec": true, "request": {"method": "POST", "path": "/api/v1/cmd", "body": {"lane_id": "<lane>", "cid": "fx-wing2", "intent": {"op": "alt", "type": "input", "index": 10}}}, "response": {"status": 400, "body": {"ok": false, "error": {"code": "bad_intent"}}}, "sends": [], "note": "#304: alt takes \"on\", true or false."},

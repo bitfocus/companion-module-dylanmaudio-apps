@@ -19,6 +19,7 @@
  * says so.
  */
 
+import { randomBytes } from 'node:crypto'
 import { EventEmitter } from 'node:events'
 import { CHANNEL_TABLE, isChannelType, type ChannelRef, type Colour } from '../protocol/channels.js'
 import { encode, toHex } from '../protocol/encode.js'
@@ -275,6 +276,17 @@ export class BridgeLink extends EventEmitter<LinkEvents> implements LinkApi {
 	private consoleState: string | undefined
 	private seq = -1
 	private cidCounter = 0
+	/**
+	 * Prefixed to every cid this link sends (#808). A cid is client-chosen and
+	 * only unique within its lane (Client API §8), and every lane's acks come
+	 * on one stream. A bare counter made every client's first command `c1`, so
+	 * Console Control's Sync acks matched this module's own pending cids on 28
+	 * Nov and were warned about as this module's failures. A per-link random
+	 * tag makes a stranger's cid miss. Bridges echo the cid untouched
+	 * (`data.get("cid")`, MIDI Bridge 1.4.5 = 3ea689b, Mac and Windows), so it
+	 * works on every bridge in the field, before `lane_id` on acks existed.
+	 */
+	private readonly cidTag = randomBytes(3).toString('hex')
 	/** Counts sessions (one hello each), so a cold sync from an ended one stops asking */
 	private session = 0
 	private streamAbort: AbortController | null = null
@@ -569,7 +581,7 @@ export class BridgeLink extends EventEmitter<LinkEvents> implements LinkApi {
 	}
 
 	private nextCid(): string {
-		return `c${++this.cidCounter}`
+		return `${this.cidTag}-c${++this.cidCounter}`
 	}
 
 	private async postCmd(intentObj: Record<string, unknown>): Promise<void> {
@@ -1035,6 +1047,17 @@ export class BridgeLink extends EventEmitter<LinkEvents> implements LinkApi {
 			}
 			case 'ack': {
 				const cid = typeof payload.cid === 'string' || typeof payload.cid === 'number' ? String(payload.cid) : ''
+				// Another lane's ack is another client's business (spec §8: "a
+				// client keeps its own by lane_id as well as cid"). Console Bridge
+				// names the lane on every ack from 1.5.0; an older bridge names none,
+				// and there the cid tag alone tells ours apart.
+				const ackLane = payload.lane_id
+				if (
+					(typeof ackLane === 'string' || typeof ackLane === 'number') &&
+					String(ackLane) !== '' &&
+					String(ackLane) !== this.laneId
+				)
+					return
 				// Only a cmd the POST answered `pending` has its answer in an ack,
 				// and only those are remembered. An ack for anything else is about
 				// work that was already settled synchronously -- in practice the
