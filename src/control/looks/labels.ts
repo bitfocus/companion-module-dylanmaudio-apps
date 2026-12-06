@@ -258,8 +258,15 @@ const looks: [string, KeyLook][] = [
 	['cxc.toggle-chase', { text: 'CHASE', glyph: GLYPH.loop, lit: [{ key: 'cxc.chase', bg: KEY.on }] }],
 	['cxc.toggle-lane-chase', { text: 'LANE\nCHASE' }],
 	['cxc.toggle-show-mode', { text: 'SHOW\nMODE', lit: [{ key: 'cxc.mode', value: 'show', bg: KEY.attention }] }],
-	['cxc.insert-cue-scene', { text: 'CUE\nSCENE' }],
-	['cxc.insert-cue-action', { text: 'CUE\nACTION' }],
+	// #873 (the operator, 6 Dec): the key asks. CUE SCENE / CUE ACTION / CUE
+	// VALUE open Console Control's own dialog for the selected track, answered
+	// at the Mac. The fixed-number keys stay, marked with '#' so the two are
+	// told apart in the preset list: their action ids are on customers' pages.
+	['cxc.insert-cue-scene-ask', { text: 'CUE\nSCENE' }],
+	['cxc.insert-cue-action-ask', { text: 'CUE\nACTION' }],
+	['cxc.insert-cue-value-ask', { text: 'CUE\nVALUE' }],
+	['cxc.insert-cue-scene', { text: 'CUE\nSCENE #' }],
+	['cxc.insert-cue-action', { text: 'CUE\nACTION #' }],
 	['cxc.insert-cue-unity', { text: 'CUE\nUNITY' }],
 	['cxc.insert-cue-mute', { text: 'CUE\nMUTE' }],
 	['cxc.insert-cue-neg-inf', { text: 'CUE\n-inf' }],
@@ -282,6 +289,9 @@ const looks: [string, KeyLook][] = [
 	['cxc.regions-from-audio', { text: 'CLIP\nREGIONS' }],
 	['cxc.toggle-marker-list', { text: 'MARKER\nLIST' }],
 	['cxc.add-region', { text: 'ADD\nREGION' }],
+	// #801: on the control API since Console Control 0.4.1 (a403c4cd)
+	['cxc.prev-region', { text: 'PREV\nREGION' }],
+	['cxc.next-region', { text: 'NEXT\nREGION' }],
 	['cxc.cycle-snap', { text: 'SNAP' }],
 	['cxc.lock-track', { text: 'LOCK\nTRACK', glyph: GLYPH.lock }],
 	['cxc.lock-all-tracks', { text: 'LOCK\nALL', glyph: GLYPH.lock }],

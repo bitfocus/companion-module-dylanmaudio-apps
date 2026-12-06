@@ -536,10 +536,9 @@ describe('BridgeLink', () => {
 			expect(seen.find(([lvl]) => lvl === 'warn')?.[1]).toBe("fade didn't finish: console_down")
 		})
 
-		it("every cid carries this link's own tag, so a 1.4.x bridge's acks can't collide (#808)", async () => {
+		it("every cid carries this link's own tag, so two clients never send the same one (#808)", async () => {
 			// A bridge before 1.5.0 names no lane on an ack, so the cid is all
-			// there is. Two links must never send the same one: a bare counter
-			// gave every client `c1` first.
+			// there is. A bare counter gave every client `c1` first.
 			const other = new BridgeLink({
 				host: '127.0.0.1',
 				port: bridge.port,
@@ -557,16 +556,24 @@ describe('BridgeLink', () => {
 				const cids = bridge.cmds.slice(-2).map((c) => String(c.body.cid))
 				expect(cids[0]).not.toBe(cids[1])
 				for (const c of cids) expect(c).toMatch(/^[0-9a-f]{6}-c\d+$/)
-				// A stranger's c1 with no lane, as a 1.4.5 bridge sends it, is not ours.
-				const seen = leveled(link)
-				link.fadeTo({ type: 'input', index: 5 }, { lv: 95 }, 2000)
-				await waitFor(() => bridge.cmds.length >= 3, 'fade')
-				bridge.pushEvent('ack', { cid: 'c1', ok: false, error: { code: 'console_down' } })
-				await waitFor(() => seen.some(([, m]) => m.includes('console_down')), 'the line')
-				expect(seen.some(([lvl]) => lvl === 'warn')).toBe(false)
 			} finally {
 				other.stop()
 			}
+		})
+
+		it("a 1.4.x bridge's lane-less ack for another client's c1 is not our first command (#808)", async () => {
+			// Our first command is <tag>-c1; another client's first is still c1
+			// on an older module, and a 1.4.5 bridge names no lane on the ack.
+			const seen = leveled(link)
+			link.start()
+			await waitFor(() => link.isOk && bridge.streamOpen, 'ok + stream')
+			link.fadeTo({ type: 'input', index: 5 }, { lv: 95 }, 2000)
+			await waitFor(() => bridge.cmds.length >= 1, 'fade')
+			expect(String(bridge.cmds[0].body.cid)).toMatch(/-c1$/)
+			bridge.pushEvent('ack', { cid: 'c1', ok: false, error: { code: 'console_down' } })
+			await waitFor(() => seen.some(([, m]) => m.includes('console_down')), 'the line')
+			expect(seen.find(([, m]) => m.includes('console_down'))?.[0]).toBe('debug')
+			expect(seen.some(([lvl]) => lvl === 'warn')).toBe(false)
 		})
 
 		it('an ack that says ok says nothing at all', async () => {

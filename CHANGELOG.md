@@ -1,6 +1,28 @@
 # Changelog — dylanmaudio-apps (Bitfocus Companion module)
 
-## 1.2.0 — 2026-12
+## 1.2.1 — 2026-12
+
+The first of the 1.2 line on the Bitfocus store: 1.2.0 was built but never
+submitted, and everything in it is below.
+
+- **Console Control's cue keys can ask** (dylanmaudio/dLive-Utility-Apps#873).
+  **CUE SCENE**, **CUE ACTION** and the new **CUE VALUE** open Console
+  Control's own dialog for the selected track — the same one its S, A and V
+  keys open — so one key covers every scene, action or fader level, typed at
+  the Mac. Needs a Console Control that offers them; an older one simply
+  doesn't list these keys. The keys that insert a number fixed on the key
+  are still there, now labelled **CUE SCENE #** and **CUE ACTION #**, and a
+  fixed fader level is the **Insert Cue: Value…** action on any key.
+- **Previous / Next Region keys for Console Control** (#801), beside
+  Previous / Next Marker. Needs Console Control 0.4.1 or later.
+- **Another app's failures are no longer reported as this module's**
+  (#808). Every app's acks share one stream from the bridge, and on 28 Nov
+  Console Control's Sync acks were logged here as failed presses. Each
+  command now carries a cid unique to this connection, which works on every
+  bridge including MIDI Bridge 1.4.5, and from Console Bridge 1.5.0 an ack
+  naming another lane is ignored outright.
+
+## 1.2.0 — 2026-12 (built, never submitted)
 
 - **Every open-app key works again, and the two windowed apps only open**
   (#705). The Birmingham rehearsal's Companion log (26 Nov 2026) has 13

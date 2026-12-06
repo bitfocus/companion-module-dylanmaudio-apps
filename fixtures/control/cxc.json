@@ -283,6 +283,18 @@
         "group": "markers"
       },
       {
+        "id": "cxc.prev-region",
+        "label": "Previous Region",
+        "kind": "action",
+        "group": "markers"
+      },
+      {
+        "id": "cxc.next-region",
+        "label": "Next Region",
+        "kind": "action",
+        "group": "markers"
+      },
+      {
         "id": "cxc.toggle-grid",
         "label": "Toggle Grid Lines",
         "kind": "action",
@@ -400,6 +412,24 @@
         "safety": {
           "off": "critical"
         }
+      },
+      {
+        "id": "cxc.insert-cue-scene-ask",
+        "label": "Insert Cue: Choose Scene…",
+        "kind": "action",
+        "group": "cue"
+      },
+      {
+        "id": "cxc.insert-cue-action-ask",
+        "label": "Insert Cue: Choose Action…",
+        "kind": "action",
+        "group": "cue"
+      },
+      {
+        "id": "cxc.insert-cue-value-ask",
+        "label": "Insert Cue: Enter Value…",
+        "kind": "action",
+        "group": "cue"
       }
     ],
     "state": [
@@ -523,6 +553,28 @@
         "label": "Window open",
         "type": "bool"
       }
+    ],
+    "reads": [
+      {
+        "id": "cxc.show_info",
+        "label": "Show (id, revision, rate)"
+      },
+      {
+        "id": "cxc.regions",
+        "label": "Regions"
+      },
+      {
+        "id": "cxc.markers",
+        "label": "Markers"
+      },
+      {
+        "id": "cxc.marker_lanes",
+        "label": "Marker lanes"
+      },
+      {
+        "id": "cxc.playhead",
+        "label": "Playhead (timecode, playing)"
+      }
     ]
   },
   "initial_state": {
@@ -627,6 +679,33 @@
         [
           "cxc.play",
           null
+        ]
+      ]
+    },
+    {
+      "id": "cmd.insert_cue_scene_ask",
+      "request": {
+        "method": "POST",
+        "path": "/ctl/v1/cmd",
+        "body": {
+          "v": 1,
+          "cid": "ask1",
+          "control": "cxc.insert-cue-scene-ask"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "v": 1,
+          "ok": true,
+          "cid": "ask1",
+          "control": "cxc.insert-cue-scene-ask"
+        }
+      },
+      "calls": [
+        [
+          "cxc.ask",
+          "insert-cue-scene"
         ]
       ]
     },

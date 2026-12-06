@@ -151,6 +151,25 @@ describe('a marked key', () => {
 		expect(down[0].options).toMatchObject({ mode: 'set', value: 1 })
 	})
 
+	it('the cue keys that ask open the dialog, and wear the same marks as the fixed ones (#873)', () => {
+		// The operator, 6 Dec: a key that opens Console Control's picker rather
+		// than inserting a number fixed on the key. A plain press, no value.
+		for (const [id, mark] of [
+			['insert-cue-scene-ask', GLYPH_PNG.scene],
+			['insert-cue-action-ask', GLYPH_PNG.action],
+		] as const) {
+			const p = presets('cxc')[`p_cxc__${id}`]
+			expect(p, `${id} has no key`).toBeTruthy()
+			expect(el(p, 'mark')?.base64Image).toBe(mark)
+			const down = (p.steps as Json[])[0].down as Json[]
+			expect(down[0].actionId).toBe(`ctl_cxc__${id}`)
+		}
+		// The value key stays a word, like CUE UNITY and CUE -inf beside it.
+		const value = presets('cxc')['p_cxc__insert-cue-value-ask']
+		expect(value, 'insert-cue-value-ask has no key').toBeTruthy()
+		expect(el(value, 'mark')).toBeUndefined()
+	})
+
 	it('and only where the drafts drew one', () => {
 		// Five other stateless numbers are not keys anyone asked for.
 		expect(presets('cxc')['p_cxc__go-to']).toBeUndefined()
