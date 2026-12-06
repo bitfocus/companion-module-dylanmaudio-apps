@@ -1,9 +1,6 @@
 # Changelog — dylanmaudio-apps (Bitfocus Companion module)
 
-## 1.2.1 — 2026-12
-
-The first of the 1.2 line on the Bitfocus store: 1.2.0 was built but never
-submitted, and everything in it is below.
+## 1.2.0 — 2026-12
 
 - **Console Control's cue keys can ask** (dylanmaudio/dLive-Utility-Apps#873).
   **CUE SCENE**, **CUE ACTION** and the new **CUE VALUE** open Console
@@ -21,8 +18,6 @@ submitted, and everything in it is below.
   command now carries a cid unique to this connection, which works on every
   bridge including MIDI Bridge 1.4.5, and from Console Bridge 1.5.0 an ack
   naming another lane is ignored outright.
-
-## 1.2.0 — 2026-12 (built, never submitted)
 
 - **Every open-app key works again, and the two windowed apps only open**
   (#705). The Birmingham rehearsal's Companion log (26 Nov 2026) has 13
