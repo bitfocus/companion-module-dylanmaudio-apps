@@ -1,6 +1,6 @@
 # Changelog — dylanmaudio-apps (Bitfocus Companion module)
 
-## Unreleased
+## 1.2.1 — 2026-12
 
 - **Show Recorder is now Console Recorder** (dylanmaudio/dLive-Utility-Apps#886),
   the name it launches under at 1.0. Only names change: the connection,
