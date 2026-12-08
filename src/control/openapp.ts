@@ -47,7 +47,7 @@ export type OpenAppMode = 'toggle' | 'show'
  * What a press does by default, per app (the operator, 27 Nov 2026).
  *
  * The four menu-bar apps live in the menu bar: their window is a panel, and a
- * second press putting it away is what a deck key should do. Show Recorder and
+ * second press putting it away is what a deck key should do. Console Recorder and
  * Console Control *are* their window — hiding it mid-show takes away the thing
  * the first press just opened — so their keys only bring it forward. This is
  * what a new key is born with; a key set the other way keeps working.

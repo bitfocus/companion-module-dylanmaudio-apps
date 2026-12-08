@@ -285,7 +285,7 @@ export function GetConfigFields(ctx: ConfigFieldContext = {}): SomeCompanionConf
 			width: 12,
 			label: 'Which app is this key?',
 			value:
-				"For pages that mix apps, so Console Control's Next Marker can't be mistaken for Show Recorder's. Leave both off for a page of one app. They change presets only: keys already on a page keep their look.",
+				"For pages that mix apps, so Console Control's Next Marker can't be mistaken for Console Recorder's. Leave both off for a page of one app. They change presets only: keys already on a page keep their look.",
 		},
 		{
 			type: 'checkbox',

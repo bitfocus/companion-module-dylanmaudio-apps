@@ -58,7 +58,7 @@ LOGOS = {
     # each file is already 144 px full-bleed, and the export is byte-stable
     # from 126dcc3 on, so a re-run reproduces these bytes exactly.
     #
-    # Show Recorder was in images.ts but not here (#801), so its logo had been
+    # Console Recorder was in images.ts but not here (#801), so its logo had been
     # pasted in by hand from a source carrying the macOS icon template's margin
     # and drop shadow: 122x122 visible inside its 144, sitting 2 px low, where
     # every other logo filled all 144. Reading it here fixes that and keeps the

@@ -2,7 +2,7 @@
 
 One module, six apps, one connection per app: **Console Bridge**, **Talk
 Light Trigger**, **Pilot Tone Trigger**, **Time Code Tool**, **Console
-Control** and **Show Recorder**. Console Bridge was called **MIDI Bridge** before version 1.5.0;
+Control** and **Console Recorder**. Console Bridge was called **MIDI Bridge** before version 1.5.0;
 it is the same app, and this connection works with either. Pick the app in the connection's
 settings. Through Console Bridge you control an Allen & Heath dLive **and
 see what it is doing**: mutes, fader levels, names, colours and the
@@ -76,7 +76,7 @@ as before.
 ## Other dylanmaudio apps
 
 The same module also controls **Talk Light Trigger**, **Pilot Tone
-Trigger**, **Time Code Tool**, **Console Control** and **Show Recorder**. Add one connection
+Trigger**, **Time Code Tool**, **Console Control** and **Console Recorder**. Add one connection
 per app and choose it under **App**; each app must be running on this Mac
 with **Allow Companion control** switched on in its popover.
 
@@ -89,11 +89,11 @@ here without a new version of this module.
 - **Name the connection after the app** — `ptt`, `tlt`, `tct`, `sr` — because the
   label is the variable prefix: `$(ptt:state)`, `$(tct:timecode)`.
 - **Port 0** uses the app's standard port (Talk Light 8771, Pilot Tone
-  8772, Time Code Tool 8773, Console Control 8774, Show Recorder 8775).
+  8772, Time Code Tool 8773, Console Control 8774, Console Recorder 8775).
 - **Leave the App token empty.** The apps accept connections from their
   own Mac only, for now; the field is for the LAN access they will grow.
 - **Show-critical controls** — stopping an app, changing Pilot Tone's
-  failback mode, stopping a Show Recorder take or un-muting its Master
+  failback mode, stopping a Console Recorder take or un-muting its Master
   Out — are refused while the app's _Lock show-critical controls_ switch
   is on. The action says so in its description.
 - **When an app says no**, its own reason goes to the Companion log word
@@ -112,13 +112,13 @@ here without a new version of this module.
   - **amber** when it needs a look: Reset available, record armed, unsaved
     changes, the console out of step with the timeline.
 
-  Console Control's and Show Recorder's REC turn red while they record,
-  and their PLAY green while they play. A muted output — Show Recorder's
+  Console Control's and Console Recorder's REC turn red while they record,
+  and their PLAY green while they play. A muted output — Console Recorder's
   Master Out, Console Control's reference out — is a red key, never a
   toggle's green. A control an app adds later gets a short label made from
   its name.
 
-- **Pages that mix apps.** Console Control and Show Recorder both have a
+- **Pages that mix apps.** Console Control and Console Recorder both have a
   Next Marker. Two settings on each connection tell their keys apart, and
   either works alone:
   - **Frame preset keys in the app's colour**: a frame on all four edges;
@@ -134,7 +134,7 @@ here without a new version of this module.
     **menu-bar icon** (mirroring every state, with
     Console Bridge's activity flash). For the four menu-bar apps, pressing
     either opens the app's window and pressing again closes it; a white bar
-    along the bottom lights while the window is open. Show Recorder's and
+    along the bottom lights while the window is open. Console Recorder's and
     Console Control's keys only bring the window to the front, since those
     two apps _are_ their window and taking it away mid-show is rarely what
     you want. Either way round, the action's **Press** option sets it per
@@ -151,7 +151,7 @@ here without a new version of this module.
   category (Transport, Console, Cue, Navigate, Track, Edit, Markers, …),
   one key per keyboard shortcut. In Show Mode, edits are refused with the
   app's own "Locked in Show Mode."
-- **Show Recorder**'s keys cover the transport (record, stop, play, to
+- **Console Recorder**'s keys cover the transport (record, stop, play, to
   start), markers (add, go to, previous, next), resetting the dropout
   counter and its Master Out mute. What it reports becomes variables:
   `$(sr:transport)`, `$(sr:time)`, `$(sr:take)` (the take being recorded,

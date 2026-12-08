@@ -126,7 +126,7 @@ describe('Open <app>', () => {
 		}
 	})
 
-	it("only brings Show Recorder's window forward, where a menu-bar app's toggles", async () => {
+	it("only brings Console Recorder's window forward, where a menu-bar app's toggles", async () => {
 		const srCat = (): Catalogue => {
 			const c = tlt()
 			return {

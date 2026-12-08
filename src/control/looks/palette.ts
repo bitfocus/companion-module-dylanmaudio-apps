@@ -127,7 +127,7 @@ const HEX6 = /^#[0-9a-f]{6}$/i
  * Which of the two to paint is settled by contrast, not taste. Measured
  * (brand.test.ts does it again on every run): the text each app reports for
  * `main` reaches only 3.8:1 for Console Control and about 4.0:1 for Pilot
- * Tone, Time Code and Show Recorder — enough for the large semibold titles
+ * Tone, Time Code and Console Recorder — enough for the large semibold titles
  * their UIs put there, short of the 4.5:1 AA needs for small text. That is
  * about the pairing, not the colour: dark text on Console Control's blue
  * would reach 4.5:1. But the pairing is the app's to choose, and painting

@@ -640,7 +640,7 @@ export function buildControlPresets(
 			}
 			case 'text':
 				// A value typed per button, so mostly no ready-made preset. But where
-				// the app's own pattern accepts an empty value (Show Recorder's Add
+				// the app's own pattern accepts an empty value (Console Recorder's Add
 				// marker, which names it for you), a blank press is a complete
 				// action, the way Console Control's Add Marker needs no text.
 				if (acceptsEmpty(c))

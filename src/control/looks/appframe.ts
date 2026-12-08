@@ -6,7 +6,7 @@
  * and `appBadge`). On a page that holds
  * one app, the identity key already says whose page it is, and the rest of
  * the deck stays neutral so that state has something to say. It is for pages
- * that mix apps, where Console Control's Next Marker and Show Recorder's
+ * that mix apps, where Console Control's Next Marker and Console Recorder's
  * Next sit side by side. The operator chose frame + badge from four
  * candidates on a real deck (21 Nov 2026), then asked for the badge to be
  * its own switch.
@@ -14,7 +14,7 @@
  * The frame is the bg box's own border, so a feedback that recolours bg keeps
  * it. It uses the app's bright `main` colour: a frame carries no text, and the
  * contrast rule that keeps keys on `deep` is about text. The badge carries
- * text, so it wears `deep`. Show Recorder's bright red is close to the
+ * text, so it wears `deep`. Console Recorder's bright red is close to the
  * show-critical bar's red; the bar is drawn over the frame (safety over
  * identity), and the badge still says SR in words.
  */

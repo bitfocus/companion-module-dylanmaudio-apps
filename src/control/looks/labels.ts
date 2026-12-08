@@ -17,7 +17,7 @@ export const APP_NAME: Record<AppId, string> = {
 	ptt: 'Pilot Tone',
 	tct: 'Time Code',
 	cxc: 'Console Control',
-	sr: 'Show Recorder',
+	sr: 'Console Recorder',
 }
 
 /** The app's name on its Run key: the logo alone is too small to tell apart on a deck. */
@@ -176,7 +176,7 @@ const looks: [string, KeyLook][] = [
 	// toggle's green. "MASTER OUT" on one line is wider than the key allows.
 	['sr.master_out_mute', { text: 'MASTER\nMUTE', glyph: GLYPH.mute, on: KEY.alarm }],
 
-	// Show Recorder's view keys (#704, #705). Three families, each with its own
+	// Console Recorder's view keys (#704, #705). Three families, each with its own
 	// shape so a deck of them can be read at arm's length:
 	//
 	// - a section of the side panel is its own name, and lights while it shows;

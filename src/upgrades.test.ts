@@ -85,7 +85,7 @@ describe("every open-app key keeps working when the action grew a 'window' optio
 		expect(actions[0].options).toEqual({ window: lit('toggle') })
 	})
 
-	it('fills Show Recorder and Console Control with show: a second press must not take the window away', () => {
+	it('fills Console Recorder and Console Control with show: a second press must not take the window away', () => {
 		for (const app of ['sr', 'cxc']) {
 			const { actions } = upgrade(app, [{ actionId: 'open_app', options: {} }])
 			expect(actions[0].options).toEqual({ window: lit('show') })

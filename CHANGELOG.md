@@ -1,5 +1,13 @@
 # Changelog — dylanmaudio-apps (Bitfocus Companion module)
 
+## Unreleased
+
+- **Show Recorder is now Console Recorder** (dylanmaudio/dLive-Utility-Apps#886),
+  the name it launches under at 1.0. Only names change: the connection,
+  its logo key, the actions' names and the help. Every id stays the same
+  (the `sr` app, its actions, options and variables), so keys already on a
+  page keep working and no upgrade script is needed.
+
 ## 1.2.0 — 2026-12
 
 - **Console Control's cue keys can ask** (dylanmaudio/dLive-Utility-Apps#873).

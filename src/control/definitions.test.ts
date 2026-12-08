@@ -511,7 +511,7 @@ describe('a text control whose blank value means something', () => {
 	const { presets } = buildControlPresets(sc, 'show_recorder')
 	const marker = sc.controls.find((c) => c.id === 'sr.marker')!
 
-	it("gets a ready-made key when the app's pattern accepts '' (Show Recorder's Add marker)", async () => {
+	it("gets a ready-made key when the app's pattern accepts '' (Console Recorder's Add marker)", async () => {
 		expect(acceptsEmpty(marker)).toBe(true)
 		const p = presets.p_sr__marker
 		expect(p).toMatchObject({ type: 'layered', name: 'Add marker' })

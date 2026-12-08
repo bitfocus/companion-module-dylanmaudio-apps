@@ -66,7 +66,7 @@ describe('styled keys', () => {
 		for (const app of APPS) {
 			const { presets } = looksFor(app)
 			expect(presets[`p_${app}__look_logo`]?.steps[0].down[0].actionId).toBe(OPEN_APP_ACTION)
-			// Console Control and Show Recorder are windowed apps: no menu-bar icon to mirror
+			// Console Control and Console Recorder are windowed apps: no menu-bar icon to mirror
 			if (app !== 'cxc' && app !== 'sr')
 				expect(presets[`p_${app}__look_menubar`]?.steps[0].down[0].actionId).toBe(OPEN_APP_ACTION)
 		}
