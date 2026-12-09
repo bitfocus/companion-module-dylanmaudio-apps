@@ -1,10 +1,10 @@
 {
   "schema": "dylanmaudio-control-fixtures/1",
   "source": "docs/brief-companion-control.md §4; #139 (operator, 9 Oct 2026); server apps/show-recorder/app/remote.py build()",
-  "note": "Show Recorder's real Companion control catalogue, same replay contract as fixtures/control/exchanges.json. apps/show-recorder/tests/test_remote.py asserts the live ControlServer's catalogue and initial state equal 'catalogue'/'initial_state' below verbatim and replays every case on a free port against a recording fake Api. Never edit a case to make a test green — change the brief first, then both sides.",
+  "note": "Console Recorder's (Show Recorder before 1.0) real Companion control catalogue, same replay contract as fixtures/control/exchanges.json. apps/show-recorder/tests/test_remote.py asserts the live ControlServer's catalogue and initial state equal 'catalogue'/'initial_state' below verbatim and replays every case on a free port against a recording fake Api. Never edit a case to make a test green — change the brief first, then both sides.",
   "app": {
     "id": "sr",
-    "name": "Show Recorder",
+    "name": "Console Recorder",
     "version": "<str>"
   },
   "catalogue": {
@@ -364,6 +364,16 @@
         "type": "bool"
       },
       {
+        "key": "sr.marker_count",
+        "label": "Markers",
+        "type": "number"
+      },
+      {
+        "key": "sr.marker_names",
+        "label": "Marker names (a JSON array, in Go to marker's order)",
+        "type": "string"
+      },
+      {
         "key": "sr.side_panel",
         "label": "Side panel open",
         "type": "bool"
@@ -482,6 +492,8 @@
     "sr.session": "",
     "sr.dirty": false,
     "sr.master_out_muted": false,
+    "sr.marker_count": 0,
+    "sr.marker_names": "[]",
     "sr.side_panel": null,
     "sr.side_recording": null,
     "sr.side_marks": null,
@@ -517,7 +529,7 @@
           "v": 1,
           "ctl": 1,
           "app": "sr",
-          "name": "Show Recorder",
+          "name": "Console Recorder",
           "version": "<str>",
           "catalogue_hash": "<str>",
           "allowed": true,
