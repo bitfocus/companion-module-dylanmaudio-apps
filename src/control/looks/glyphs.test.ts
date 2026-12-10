@@ -170,6 +170,16 @@ describe('a marked key', () => {
 		expect(el(value, 'mark')).toBeUndefined()
 	})
 
+	it('Previous / Next Region wear the region arrows, not the cue ones', () => {
+		// The operator, 10 Dec: a styled icon of their own. Before it, the
+		// region keys borrowed Previous / Next Cue's plain chevrons.
+		const cxc = presets('cxc')
+		expect(el(cxc['p_cxc__prev-region'], 'mark')?.base64Image).toBe(GLYPH_PNG.region_prev)
+		expect(el(cxc['p_cxc__next-region'], 'mark')?.base64Image).toBe(GLYPH_PNG.region_next)
+		expect(GLYPH_PNG.region_prev).not.toBe(GLYPH_PNG.prev)
+		expect(GLYPH_PNG.region_next).not.toBe(GLYPH_PNG.next)
+	})
+
 	it('and only where the drafts drew one', () => {
 		// Five other stateless numbers are not keys anyone asked for.
 		expect(presets('cxc')['p_cxc__go-to']).toBeUndefined()

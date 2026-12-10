@@ -7,6 +7,12 @@
   its logo key, the actions' names and the help. Every id stays the same
   (the `sr` app, its actions, options and variables), so keys already on a
   page keep working and no upgrade script is needed.
+- **Console Recorder's Markers and Marker names variables**
+  (dylanmaudio/dLive-Utility-Apps#765): offered by a Console Recorder that
+  reports them, with no setup.
+- **Console Control's Previous / Next Region keys have icons of their own**:
+  the region bracket with the marker keys' arrow, in place of the cue
+  arrows they borrowed. Presets only: keys already on a page keep their look.
 
 ## 1.2.0 — 2026-12
 
