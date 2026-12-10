@@ -13,7 +13,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { load } from '../../../test/ctlmock.js'
-import { buildControlPresets } from '../definitions.js'
+import { buildControlActions, buildControlPresets } from '../definitions.js'
 import type { Catalogue } from '../types.js'
 import { GLYPH_PNG } from './glyph-images.js'
 import { GLYPH_BADGE, GLYPH_DISPLAY_ONLY, GLYPH_FOR_CONTROL, GLYPH_NATIVE } from './glyph-map.js'
@@ -140,15 +140,17 @@ describe('a marked key', () => {
 		expect(checked).toBeGreaterThan(60)
 	})
 
-	it('a number with nothing to read still gets its key, born at the minimum', () => {
-		// Insert Value writes one figure into the cue; without this it had no
-		// ready-made key at all. The figure is explicit because Companion never
-		// fills an option default.
-		const p = presets('cxc')['p_cxc__insert-cue-scene']
-		expect(p, 'Insert cue scene has no key').toBeTruthy()
-		expect(el(p, 'mark')?.base64Image).toBe(GLYPH_PNG.scene)
-		const down = (p.steps as Json[])[0].down as Json[]
-		expect(down[0].options).toMatchObject({ mode: 'set', value: 1 })
+	it('the scene and action keys are the ones that ask: no fixed-number twins', () => {
+		// The operator, 10 Dec: one CUE SCENE and one CUE ACTION, and they open
+		// the chooser. The fixed-number controls keep their actions (on a key
+		// someone has already built, or set by hand) but get no preset.
+		const cxc = presets('cxc')
+		expect(cxc['p_cxc__insert-cue-scene']).toBeUndefined()
+		expect(cxc['p_cxc__insert-cue-action']).toBeUndefined()
+		expect(el(cxc['p_cxc__insert-cue-scene-ask'], 'label')?.text).toBe('CUE\nSCENE')
+		expect(el(cxc['p_cxc__insert-cue-action-ask'], 'label')?.text).toBe('CUE\nACTION')
+		const actions = Object.keys(buildControlActions(catOf('cxc'), async () => undefined))
+		expect(actions).toEqual(expect.arrayContaining(['ctl_cxc__insert-cue-scene', 'ctl_cxc__insert-cue-action']))
 	})
 
 	it('the cue keys that ask open the dialog, and wear the same marks as the fixed ones (#873)', () => {

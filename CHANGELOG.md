@@ -13,6 +13,12 @@
 - **Console Control's Previous / Next Region keys have icons of their own**:
   the region bracket with the marker keys' arrow, in place of the cue
   arrows they borrowed. Presets only: keys already on a page keep their look.
+- **Console Control has one CUE SCENE key and one CUE ACTION key, and both
+  choose.** They open Console Control's dialog, as in 1.2.0. The fixed-number
+  **CUE SCENE #** and **CUE ACTION #** keys are gone from the presets; the
+  **Insert Cue: Scene…** and **Insert Cue: Action…** actions stay, so a key
+  already built on them keeps working, and a fixed number can still go on
+  any key, as a fixed fader level does.
 
 ## 1.2.0 — 2026-12
 

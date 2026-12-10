@@ -39,8 +39,6 @@ export const GLYPH_FOR_CONTROL: Record<string, GlyphName> = {
 	'cxc.reference-out-mute': 'mute',
 	'cxc.insert-cue-mute': 'mute',
 	'cxc.insert-cue-unmute': 'unmute',
-	'cxc.insert-cue-scene': 'scene',
-	'cxc.insert-cue-action': 'action',
 	'cxc.prev-cue': 'prev',
 	'cxc.next-cue': 'next',
 	'cxc.add-marker': 'marker_add',
