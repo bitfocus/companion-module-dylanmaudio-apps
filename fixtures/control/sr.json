@@ -62,6 +62,18 @@
         "group": "markers"
       },
       {
+        "id": "sr.prev_region",
+        "label": "Previous region",
+        "kind": "action",
+        "group": "markers"
+      },
+      {
+        "id": "sr.next_region",
+        "label": "Next region",
+        "kind": "action",
+        "group": "markers"
+      },
+      {
         "id": "sr.reset_dropouts",
         "label": "Reset the dropout counter",
         "kind": "action",

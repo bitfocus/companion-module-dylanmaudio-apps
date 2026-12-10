@@ -180,6 +180,13 @@ describe('a marked key', () => {
 		expect(el(cxc['p_cxc__next-region'], 'mark')?.base64Image).toBe(GLYPH_PNG.region_next)
 		expect(GLYPH_PNG.region_prev).not.toBe(GLYPH_PNG.prev)
 		expect(GLYPH_PNG.region_next).not.toBe(GLYPH_PNG.next)
+		// #905: Console Recorder's region keys wear the same pair, and its
+		// marker-or-region keys keep the marker arrows.
+		const sr = presets('sr')
+		expect(el(sr.p_sr__prev_region, 'mark')?.base64Image).toBe(GLYPH_PNG.region_prev)
+		expect(el(sr.p_sr__next_region, 'mark')?.base64Image).toBe(GLYPH_PNG.region_next)
+		expect(el(sr.p_sr__prev_region, 'label')?.text).toBe('PREV\nREGION')
+		expect(el(sr.p_sr__prev, 'mark')?.base64Image).toBe(GLYPH_PNG.marker_prev)
 	})
 
 	it('and only where the drafts drew one', () => {

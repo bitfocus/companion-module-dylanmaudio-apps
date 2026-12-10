@@ -64,6 +64,8 @@ export const GLYPH_FOR_CONTROL: Record<string, GlyphName> = {
 	'sr.prev': 'marker_prev',
 	'sr.next': 'marker_next',
 	'sr.add_region': 'region',
+	'sr.prev_region': 'region_prev',
+	'sr.next_region': 'region_next',
 	'sr.find_songs': 'find',
 	'sr.arm_all': 'arm',
 	'sr.disarm_all': 'disarm',

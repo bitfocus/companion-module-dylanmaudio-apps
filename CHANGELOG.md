@@ -10,9 +10,14 @@
 - **Console Recorder's Markers and Marker names variables**
   (dylanmaudio/dLive-Utility-Apps#765): offered by a Console Recorder that
   reports them, with no setup.
-- **Console Control's Previous / Next Region keys have icons of their own**:
-  the region bracket with the marker keys' arrow, in place of the cue
-  arrows they borrowed. Presets only: keys already on a page keep their look.
+- **Previous / Next Region keys, with icons of their own.** Console
+  Recorder gains **PREV REGION** and **NEXT REGION**
+  (dylanmaudio/dLive-Utility-Apps#905), which step through regions only;
+  PREV / NEXT MARKER still step through markers and regions alike. They
+  need a Console Recorder that offers them; an older one simply doesn't
+  list them. Console Control's region keys get the same icons: the region
+  bracket with the marker keys' arrow, in place of the cue arrows they
+  borrowed. Presets only: keys already on a page keep their look.
 - **Console Control has one CUE SCENE key and one CUE ACTION key, and both
   choose.** They open Console Control's dialog, as in 1.2.0. The fixed-number
   **CUE SCENE #** and **CUE ACTION #** keys are gone from the presets; the

@@ -216,6 +216,11 @@ const looks: [string, KeyLook][] = [
 	['sr.disarm_all', { text: 'DISARM\nALL' }],
 	// A region is drawn between two markers, so it wears the marker's diamond.
 	['sr.add_region', { text: 'ADD\nREGION', glyph: GLYPH.marker }],
+	// #905 (the operator, 10 Dec): regions only, where PREV / NEXT MARKER step
+	// through markers and regions alike. Drawn with the region arrows, the same
+	// as Console Control's region keys.
+	['sr.prev_region', { text: 'PREV\nREGION', glyph: GLYPH.prev }],
+	['sr.next_region', { text: 'NEXT\nREGION', glyph: GLYPH.next }],
 	['sr.find_songs', { text: 'FIND\nSONGS' }],
 	// Reading the desk, not writing to it: the refresh arrow, not RESET's.
 	['sr.sync_console', { text: 'SYNC\nCONSOLE', glyph: GLYPH.loop }],
