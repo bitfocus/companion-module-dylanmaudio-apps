@@ -1,5 +1,11 @@
 # Changelog — dylanmaudio-apps (Bitfocus Companion module)
 
+## Unreleased
+
+- **Console Recorder's EXPORT TAKE key** (dylanmaudio/dLive-Utility-Apps#919):
+  exports the last take's mix to "Take Mixes" in the export folder. It needs
+  a Console Recorder that offers it; an older one simply doesn't list it.
+
 ## 1.2.1 — 2026-12
 
 - **Show Recorder is now Console Recorder** (dylanmaudio/dLive-Utility-Apps#886),

@@ -74,6 +74,12 @@
         "group": "markers"
       },
       {
+        "id": "sr.export_take",
+        "label": "Export the last take's mix",
+        "kind": "action",
+        "group": "file"
+      },
+      {
         "id": "sr.reset_dropouts",
         "label": "Reset the dropout counter",
         "kind": "action",
@@ -366,6 +372,48 @@
         "type": "bool"
       },
       {
+        "key": "sr.export_state",
+        "label": "Export",
+        "type": "enum",
+        "values": [
+          "idle",
+          "exporting",
+          "done",
+          "failed",
+          "cancelled",
+          "postponed"
+        ]
+      },
+      {
+        "key": "sr.export_progress",
+        "label": "Export progress (%)",
+        "type": "number"
+      },
+      {
+        "key": "sr.export_file",
+        "label": "Exported mix (its file)",
+        "type": "string"
+      },
+      {
+        "key": "sr.take_mix",
+        "label": "The take's mix (rendered during the take)",
+        "type": "enum",
+        "values": [
+          "off",
+          "waiting",
+          "following",
+          "paused",
+          "finishing",
+          "done",
+          "failed"
+        ]
+      },
+      {
+        "key": "sr.take_mix_file",
+        "label": "The take's mix (its file, once ready)",
+        "type": "string"
+      },
+      {
         "key": "sr.window_open",
         "label": "Window open",
         "type": "bool"
@@ -504,6 +552,11 @@
     "sr.session": "",
     "sr.dirty": false,
     "sr.master_out_muted": false,
+    "sr.export_state": "idle",
+    "sr.export_progress": 0,
+    "sr.export_file": "",
+    "sr.take_mix": "off",
+    "sr.take_mix_file": "",
     "sr.marker_count": 0,
     "sr.marker_names": "[]",
     "sr.side_panel": null,
@@ -1209,6 +1262,36 @@
       },
       "calls": [],
       "note": "No marker before and after the playhead: refused in the app's words."
+    },
+    {
+      "id": "cmd.export_take.while_locked",
+      "setup": {
+        "locked": true
+      },
+      "request": {
+        "method": "POST",
+        "path": "/ctl/v1/cmd",
+        "body": {
+          "v": 1,
+          "cid": "k30",
+          "control": "sr.export_take"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "v": 1,
+          "ok": true,
+          "cid": "k30",
+          "control": "sr.export_take"
+        }
+      },
+      "calls": [
+        [
+          "export_take"
+        ]
+      ],
+      "note": "#919: the last take's mix with Export's remembered folder and format. Not show-critical: the lock leaves it alone."
     }
   ]
 }

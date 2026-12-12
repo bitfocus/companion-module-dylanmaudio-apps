@@ -222,6 +222,8 @@ const looks: [string, KeyLook][] = [
 	['sr.prev_region', { text: 'PREV\nREGION', glyph: GLYPH.prev }],
 	['sr.next_region', { text: 'NEXT\nREGION', glyph: GLYPH.next }],
 	['sr.find_songs', { text: 'FIND\nSONGS' }],
+	// #919: the catalogue's own label, "Export the last take's mix", says the rest.
+	['sr.export_take', { text: 'EXPORT\nTAKE' }],
 	// Reading the desk, not writing to it: the refresh arrow, not RESET's.
 	['sr.sync_console', { text: 'SYNC\nCONSOLE', glyph: GLYPH.loop }],
 	// The app calls this one show-critical while it is ON, so the key carries
