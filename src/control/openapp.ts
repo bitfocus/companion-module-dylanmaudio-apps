@@ -111,6 +111,12 @@ export function openAppActions(ctx: OpenAppContext): ReturnType<typeof buildCont
 					id: 'window',
 					label: 'Press',
 					default: fallback,
+					// A key built before #705 has no value here, and the upgrade script
+					// can't fill one when Companion hands it no config (buttons from an
+					// older export). Let the press through instead of refusing it as
+					// "not in the list of choices": windowModeOf() falls back to this
+					// app's default.
+					allowInvalidValues: true,
 					choices: [
 						{ id: 'toggle', label: 'Opens the window, or closes it' },
 						{ id: 'show', label: 'Only brings it to the front' },

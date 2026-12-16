@@ -150,6 +150,17 @@ describe('Open <app>', () => {
 		expect(windowModeOf('cxc', '')).toBe('show')
 	})
 
+	it('lets a key with no stored value through to that fallback, rather than Companion refusing it', () => {
+		// The 1.2.0 review: Companion hands the upgrade script no config for
+		// buttons imported from an older export, so it can't fill the value.
+		// With allowInvalidValues the press still reaches windowModeOf().
+		for (const app of ['bridge', 'tlt', 'ptt', 'tct', 'cxc', 'sr'] as const) {
+			const { ctx } = context({ app })
+			const option = openAppActions(ctx).open_app?.options?.[0] as { allowInvalidValues?: boolean } | undefined
+			expect(option?.allowInvalidValues, app).toBe(true)
+		}
+	})
+
 	it('is one action, named for the app', () => {
 		const { ctx } = context({})
 		expect(Object.keys(openAppActions(ctx))).toEqual(['open_app'])

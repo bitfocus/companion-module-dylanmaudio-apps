@@ -1,13 +1,29 @@
 # Changelog — dylanmaudio-apps (Bitfocus Companion module)
 
-## Unreleased
+## 1.2.1 — 2026-12
 
+The 1.2.0 review's fixes (Bitfocus, December 2026), with 1.2.1's own changes.
+
+- **A recorded or learned fader level is the desk's own dB.** On every
+  console but the dLive, a fader reports its level in the desk's own units
+  (an SQ's run to 16,384) alongside its dB. The Action Recorder and the
+  Fader action's Learn ran that wire value through the dLive's 0–127 table,
+  which clamps it to the top: a recorded SQ fader move could come out at
+  about +10 dB, and a playback would send that to the console. Both now take
+  the desk's dB, and a −∞ it reports stays −∞; a dB-only desk (the DiGiCo SD)
+  now records and learns at all. A dLive is unchanged.
+- **Fader: adjust by dB works on a desk that reports dB only.** On the
+  DiGiCo SD every press asked the desk again and said "press again". It now
+  steps from the desk's dB, and from −∞ when that is what it reports.
+- **Open-app keys from an older page export open their app.** A key built
+  before the Press option, arriving with buttons Companion upgrades without
+  the connection's settings, was refused as "not in the list of choices".
+  It now does what the app does by default.
+- The help's link to the talkback flash page points at this repository.
+- Test scripts and dated working notes are out of the module's repository.
 - **Console Recorder's EXPORT TAKE key** (dylanmaudio/dLive-Utility-Apps#919):
   exports the last take's mix to "Take Mixes" in the export folder. It needs
   a Console Recorder that offers it; an older one simply doesn't list it.
-
-## 1.2.1 — 2026-12
-
 - **Show Recorder is now Console Recorder** (dylanmaudio/dLive-Utility-Apps#886),
   the name it launches under at 1.0. Only names change: the connection,
   its logo key, the actions' names and the help. Every id stays the same

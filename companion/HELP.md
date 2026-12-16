@@ -172,7 +172,7 @@ control API, in which case update whichever is older.
 While Talk Light reports talk, your Stream Decks can jump to a **TALK
 page** whose keys blink, so a talkback call can't be missed. The page and
 the two triggers that drive it ship as one file,
-[`talk-flash.companionconfig`](https://github.com/dylanmaudio/companion-module-dylanmaudio/blob/main/companion/talk-flash.companionconfig).
+[`talk-flash.companionconfig`](https://github.com/bitfocus/companion-module-dylanmaudio-apps/blob/main/companion/talk-flash.companionconfig).
 
 **Importing it**
 

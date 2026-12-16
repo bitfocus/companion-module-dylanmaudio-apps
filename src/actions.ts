@@ -16,7 +16,7 @@ import {
 	eqGainToValue,
 	eqWidthToValue,
 	hpfFreqToValue,
-	lvToDb,
+	faderDb,
 	parseDb,
 	preampGainToValue,
 	preampValueToGain,
@@ -183,9 +183,10 @@ export function buildActions(ctx: ModuleContext): CompanionActionDefinitions<Act
 			}),
 			learn: (event) => {
 				try {
-					const lv = link.state.strip(readChannel(event.options)).level
-					if (lv === undefined) return undefined
-					const db = lvToDb(lv)
+					// the desk's own dB where it reports one, never a foreign wire value through the dLive table
+					const s = link.state.strip(readChannel(event.options))
+					const db = faderDb(s.level, s.db)
+					if (db === undefined) return undefined
 					return { db: db === null ? '-inf' : db.toFixed(1) }
 				} catch {
 					return undefined
@@ -202,8 +203,12 @@ export function buildActions(ctx: ModuleContext): CompanionActionDefinitions<Act
 			],
 			callback: run((o) => {
 				const ref = readChannel(o)
-				const cur = link.state.strip(ref).level
-				if (cur === undefined) {
+				const s = link.state.strip(ref)
+				// Unknown only when the desk has reported neither: a dB-only desk
+				// (the DiGiCo SD) never has a wire level, and a reported -inf (null)
+				// is a level, not a gap.
+				const from = faderDb(s.level, s.db)
+				if (from === undefined) {
 					link.query({ op: 'get_fader', ...ref }, faderPath(ref), 'high')
 					ctx.log(
 						'info',
@@ -212,7 +217,6 @@ export function buildActions(ctx: ModuleContext): CompanionActionDefinitions<Act
 					return
 				}
 				// step in dB, which every family understands, rather than in lv
-				const from = link.state.strip(ref).db ?? lvToDb(cur)
 				link.fadeTo(ref, { db: stepFromDb(from, num(o, 'delta', 1)) }, num(o, 'fade'))
 			}),
 		},

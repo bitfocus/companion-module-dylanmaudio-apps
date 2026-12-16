@@ -6,7 +6,7 @@ import {
 } from '@companion-module/base'
 import type { ModuleContext } from './context.js'
 import { CHANNEL_TABLE, COLOUR_STYLE, type ChannelRef } from './protocol/channels.js'
-import { formatDb, lvToDb, parseDb } from './protocol/levels.js'
+import { faderDb, formatDb, lvToDb, parseDb } from './protocol/levels.js'
 import type { StripState } from './state/model.js'
 
 /**
@@ -15,8 +15,7 @@ import type { StripState } from './state/model.js'
  * level isn't known yet, which is not the same as -inf.
  */
 function levelDb(s: StripState): number | null | undefined {
-	if (s.db !== undefined) return s.db
-	return s.level === undefined ? undefined : lvToDb(s.level)
+	return faderDb(s.level, s.db)
 }
 import { PARAM_ASSIGN, PARAM_HPF_ON, PARAM_MAIN_ASSIGN, type Intent } from './protocol/intents.js'
 import {

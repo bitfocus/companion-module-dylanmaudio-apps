@@ -7,6 +7,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { buildActions } from './actions.js'
+import { stepFromDb } from './protocol/levels.js'
 import { DEFAULT_CONFIG } from './config.js'
 import type { ModuleContext } from './context.js'
 
@@ -92,5 +93,86 @@ describe('Surface-socket actions', () => {
 		await buildActions(ctx).scene_recall?.callback({ options: { scene: 1, scene_number: 'two' } }, {})
 		expect(sent).toEqual([])
 		expect(logs.join('\n')).toMatch(/not a scene number/)
+	})
+})
+
+/**
+ * The 1.2.0 review (Bitfocus, Dec 2026): on every family but the dLive a
+ * fader's `level` is the desk's own wire value — an SQ's runs to 16,384 —
+ * and the dLive's 0–127 table clamps it to the top, about +10 dB. The desk's
+ * own dB is the honest figure; a dB-only desk (the DiGiCo SD) has no wire
+ * level at all.
+ */
+describe('a fader on a desk that reports its own dB', () => {
+	function faderCtx(strip: { level?: number; db?: number | null }) {
+		const fades: Json[] = []
+		const queries: Json[] = []
+		const logs: string[] = []
+		const ctx = {
+			link: {
+				send: () => undefined,
+				fadeTo: (ref: Json, target: Json, fade: number) => fades.push({ ref, target, fade }),
+				query: (intent: Json) => queries.push(intent),
+				state: { strip: () => ({ level: strip.level, db: strip.db }) },
+				subscriptions: { touch: () => undefined, remove: () => undefined },
+			},
+			config: { ...DEFAULT_CONFIG },
+			actionsMap: [],
+			label: 'midi_bridge',
+			log: (_level: string, message: string) => logs.push(message),
+		} as unknown as ModuleContext
+		return { defs: buildActions(ctx), fades, queries, logs }
+	}
+	const ch = { type: 'input', index: 3 }
+
+	it('learns the desk’s dB, not its wire value through the dLive table', () => {
+		const sq = faderCtx({ level: 12000, db: -6.5 })
+		expect(sq.defs.fader?.learn?.({ options: { ...ch, db: '0', fade: 0 } }, undefined as never)).toEqual({
+			db: '-6.5',
+		})
+		// the DiGiCo SD: dB only, no wire level
+		const sd = faderCtx({ db: -12 })
+		expect(sd.defs.fader?.learn?.({ options: { ...ch, db: '0', fade: 0 } }, undefined as never)).toEqual({
+			db: '-12.0',
+		})
+		const off = faderCtx({ level: 0, db: null })
+		expect(off.defs.fader?.learn?.({ options: { ...ch, db: '0', fade: 0 } }, undefined as never)).toEqual({
+			db: '-inf',
+		})
+	})
+
+	it('still learns a dLive lv through the measured table', () => {
+		const dlive = faderCtx({ level: 107 })
+		expect(dlive.defs.fader?.learn?.({ options: { ...ch, db: '0', fade: 0 } }, undefined as never)).toEqual({
+			db: '0.0',
+		})
+	})
+
+	it('nudges a dB-only desk at once, instead of asking it forever', async () => {
+		const sd = faderCtx({ db: -10 })
+		await sd.defs.fader_step?.callback({ options: { ...ch, delta: 2, fade: 0 } }, {})
+		expect(sd.queries).toEqual([])
+		expect(sd.fades).toEqual([{ ref: ch, target: { db: -8 }, fade: 0 }])
+	})
+
+	it('steps from the desk’s own dB, and takes a reported −∞ as a level', async () => {
+		const sq = faderCtx({ level: 12000, db: -3 })
+		await sq.defs.fader_step?.callback({ options: { ...ch, delta: -1, fade: 0 } }, {})
+		expect(sq.fades[0]?.target).toEqual({ db: -4 })
+		// null is −∞: up from there is the bottom of the scale, not the dLive table's reading of wire 0
+		// (a wire value the dLive table would read as the top of the scale)
+		const off = faderCtx({ level: 12000, db: null })
+		await off.defs.fader_step?.callback({ options: { ...ch, delta: 3, fade: 0 } }, {})
+		expect(off.queries).toEqual([])
+		expect(off.fades[0]?.target).toEqual({ db: stepFromDb(null, 3) })
+		expect((off.fades[0]?.target as { db: number }).db).toBeLessThan(-50)
+	})
+
+	it('asks the desk only when it has reported neither a level nor a dB', async () => {
+		const unknown = faderCtx({})
+		await unknown.defs.fader_step?.callback({ options: { ...ch, delta: 1, fade: 0 } }, {})
+		expect(unknown.fades).toEqual([])
+		expect(unknown.queries).toHaveLength(1)
+		expect(unknown.logs.join(' ')).toMatch(/not known yet/)
 	})
 })

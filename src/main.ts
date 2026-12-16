@@ -46,7 +46,7 @@ import {
 	UploadBuffer,
 } from './showfile/upload.js'
 import { uploadPageHtml } from './showfile/uploadpage.js'
-import { lvToDb } from './protocol/levels.js'
+import { faderDb } from './protocol/levels.js'
 import type { ConsoleEvent } from './protocol/intents.js'
 import { describeAppCc } from './protocol/appcc.js'
 import { ControlAppMode } from './control/mode.js'
@@ -460,9 +460,12 @@ export default class DliveInstance extends InstanceBase<ModuleSchema> implements
 				uid = `mute:${ev.type}/${ev.index}`
 				break
 			case 'fader': {
-				// a desk that reports dB only has no lv to convert
-				if (ev.level === undefined) return
-				const db = lvToDb(ev.level)
+				// The desk's own dB wherever it sends one (every family but the
+				// dLive, and the only figure on a dB-only desk such as the DiGiCo
+				// SD); the dLive table only for a dLive lv. Run through the table,
+				// an SQ's 16,384-step wire value clamps to the top: about +10 dB.
+				const db = faderDb(ev.level, ev.db)
+				if (db === undefined) return
 				rec = {
 					actionId: 'fader',
 					options: { type: ev.type, index: ev.index, db: db === null ? '-inf' : db.toFixed(1), fade: 0 },

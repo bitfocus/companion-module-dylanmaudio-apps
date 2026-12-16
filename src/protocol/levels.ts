@@ -128,6 +128,19 @@ export function lvToDb(lv: number): number | null {
 	return LV_TO_DB[i]
 }
 
+/**
+ * A fader's level in dB from what the desk reported. Every family but the
+ * dLive sends its own dB, and that is the only honest figure: its wire value
+ * is in the desk's own units (an SQ's may run to 16,384), which this table
+ * would clamp to the dLive's 0–127. So `db` wins whenever it is present,
+ * null included (−∞), and only a dLive lv goes through the table.
+ * Undefined means not known yet, which is not the same as −∞.
+ */
+export function faderDb(level: number | undefined, db: number | null | undefined): number | null | undefined {
+	if (db !== undefined) return db
+	return level === undefined ? undefined : lvToDb(level)
+}
+
 /** Nearest LV for a dB target (−Infinity or null → 0). Ties break upward. */
 export function dbToLv(db: number | null): number {
 	if (db === null || !Number.isFinite(db) || db === -Infinity) return 0
